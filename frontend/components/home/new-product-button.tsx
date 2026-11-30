@@ -107,7 +107,7 @@ export function NewProductButton({ existingProducts, categories, onCreated, disa
         return;
       }
 
-      addProduct(product);
+      addProduct();
       onCreated?.();
 
       form.reset();

@@ -1,76 +1,103 @@
-![NexStoque logo](frontend/sources/titlepng.png)
+![NexStock logo](frontend/sources/titlepng.png)
 
-Sistema de gestão de estoque de roupas, desenvolvido como projeto fictício em grupo para o TCC do Forja.
+# NexStock
 
-## Sobre o projeto
-
-O objetivo do NexStock é oferecer uma aplicação para organizar e acompanhar o estoque de uma loja de roupas. O login responsivo fica na rota `/`, em `frontend/app/page.tsx`, e a visão geral do estoque na rota `/home`, em `frontend/app/home/page.tsx`. As variáveis visuais ficam em `frontend/styles/tokens.css` e os componentes reutilizáveis em `frontend/components`. A autenticação ainda aguarda integração com a API; os indicadores do estoque usam dados de demonstração. O backend possui um servidor Express com uma rota inicial para verificar seu funcionamento.
+Sistema de gestão de estoque para uma loja de roupas, desenvolvido como projeto fictício em grupo para o TCC do Forja.
 
 ## Tecnologias
 
-- **Frontend:** Next.js, React, TypeScript e Tailwind CSS.
+- **Frontend:** Next.js 16, React, TypeScript e Tailwind CSS.
 - **Backend:** Node.js, Express e TypeScript.
-- **Bibliotecas do backend:** CORS e dotenv.
+- **Banco de dados:** PostgreSQL.
 
 ## Requisitos
 
-- Node.js e npm.
+- Node.js 20.9 ou superior e npm.
+- PostgreSQL acessível pela máquina onde o backend será executado.
+- Um banco com o esquema-base do projeto, incluindo as tabelas `usuarios` e `produtos`.
 
-## Instalação e execução
+> As migrações incluídas neste repositório complementam o esquema existente: criam categorias, adicionam o estoque mínimo e criam o histórico de movimentações. Elas não criam as tabelas-base `usuarios` e `produtos`.
 
-Instale as dependências de cada aplicação em seu próprio diretório:
+## Configuração
+
+Na raiz do repositório, instale as dependências:
 
 ```bash
-cd frontend
-npm ci
+npm run setup
 ```
 
-```bash
-cd BackEnd
-npm ci
+Crie o arquivo de configuração do backend a partir do exemplo:
+
+```powershell
+Copy-Item BackEnd\.env.example BackEnd\.env
 ```
 
-Para iniciar o frontend em modo de desenvolvimento:
+Edite `BackEnd/.env` com os dados do PostgreSQL:
+
+```dotenv
+PORT=3001
+DATABASE_URL=postgres://<usuario>:<senha>@localhost:5432/nexstock
+SESSION_SECRET=<chave-aleatoria-com-pelo-menos-32-caracteres>
+```
+
+O nome de usuário, a senha, o host e o nome do banco devem corresponder à sua instalação. Não compartilhe nem versione o arquivo `.env`.
+
+Opcionalmente, configure `frontend/.env.local` se a API não estiver em `http://localhost:3001`:
+
+```dotenv
+NEXT_PUBLIC_API_URL=http://localhost:3001
+```
+
+Reinicie o frontend depois de alterar essa variável.
+
+## Preparar o banco e criar um usuário
+
+1. Inicie o PostgreSQL e confirme que o banco indicado por `DATABASE_URL` está acessível.
+2. Garanta que o esquema-base, incluindo `usuarios` e `produtos`, já foi criado ou restaurado.
+3. Na raiz do projeto, aplique as migrações:
+
+   ```bash
+   npm run migrate --prefix BackEnd
+   ```
+
+4. Crie um usuário para entrar no sistema:
+
+   ```bash
+   npm run seed --prefix BackEnd
+   ```
+
+   O comando solicita nome, e-mail e senha com pelo menos 12 caracteres. Usuários são armazenados no banco; a senha é salva como hash.
+
+## Executar em desenvolvimento
+
+Inicie frontend e backend juntos, na raiz:
 
 ```bash
-cd frontend
 npm run dev
 ```
 
-Acesse [http://localhost:3000](http://localhost:3000).
-
-Para iniciar o backend em modo de desenvolvimento, abra outro terminal:
+Ou inicie cada serviço em um terminal separado:
 
 ```bash
-cd BackEnd
-npm run migrate
-npm run dev
+npm run dev:backend
 ```
-
-Configure `DATABASE_URL` e `SESSION_SECRET` no arquivo `BackEnd/.env` antes de executar a migração. Ela cria a tabela de categorias, adiciona a categoria aos produtos, importa as categorias já existentes e prepara o histórico de movimentações de estoque. Acesse [http://localhost:3001](http://localhost:3001). A rota `GET /` responde:
-
-```json
-{ "mensagem": "Servidor NexStock funcionando!" }
-```
-
-O servidor reinicia automaticamente quando o código é alterado. Para mudar a porta, copie `BackEnd/.env.example` para `BackEnd/.env` e ajuste `PORT`. Sem esse arquivo, a porta padrão é 3001.
-
-Para gerar e executar o JavaScript compilado, no diretório `BackEnd`:
 
 ```bash
-npm run build
-npm start
+npm run dev:frontend
 ```
 
-## Estrutura do repositório
+Abra [http://localhost:3000](http://localhost:3000), entre com o usuário criado pelo seed e acesse a visão geral do estoque. O frontend usa a API em `http://localhost:3001` por padrão. O backend reinicia quando os arquivos TypeScript mudam.
 
-```text
-NexStock/
-├── BackEnd/   # API Express
-└── frontend/  # Aplicação Next.js
-```
+## Scripts
 
-## Scripts disponíveis
+Na raiz:
+
+| Comando | Descrição |
+| --- | --- |
+| `npm run setup` | Instala dependências do backend e do frontend. |
+| `npm run dev` | Inicia backend e frontend em paralelo. |
+| `npm run dev:backend` | Inicia somente a API. |
+| `npm run dev:frontend` | Inicia somente o frontend. |
 
 No diretório `frontend`:
 
@@ -85,8 +112,28 @@ No diretório `BackEnd`:
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run dev` | Executa o TypeScript e reinicia o servidor ao alterar o código. |
-| `npm run migrate` | Aplica a migração do catálogo de categorias no PostgreSQL. |
+| `npm run dev` | Inicia a API em modo de desenvolvimento. |
+| `npm run migrate` | Aplica as migrações de categorias, estoque mínimo e movimentações. |
+| `npm run seed` | Cria um usuário para autenticação. |
 | `npm run typecheck` | Verifica os tipos sem gerar arquivos. |
-| `npm run build` | Compila o TypeScript para a pasta `dist/`. |
-| `npm start` | Executa `dist/app.js` após o build. |
+| `npm run build` | Compila o TypeScript para `dist/`. |
+| `npm start` | Executa a API compilada. |
+
+## Rotas principais
+
+- `/` — login.
+- `/home` — visão geral do estoque.
+- `/Stock` — catálogo de produtos.
+- `/movement` — histórico de movimentações.
+- `/replacement` — reposição de estoque.
+- `/systemConfig` — configurações do sistema.
+
+As rotas de produtos, estoque, categorias e sessão exigem login. A API Express escuta na porta `3001` por padrão; ela não possui uma página inicial própria em `/`.
+
+## Estrutura do repositório
+
+```text
+NexStock/
+├── BackEnd/   # API Express, migrações e seed de usuário
+└── frontend/  # Aplicação Next.js
+```

@@ -6,7 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/layout/logo";
 
 export function Header() {
-  const { products, summary } = useInventory();
+  const { products, summary, loading, error } = useInventory();
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -58,8 +58,10 @@ export function Header() {
         {searchOpen && normalizedQuery && (
           <div className="header-popover search-results" role="status">
             <h2>Resultados da busca</h2>
-            <p className="search-sample-note">Busca nos produtos de demonstração desta sessão.</p>
-            {results.length ? (
+            <p className="search-sample-note">{loading ? "Carregando produtos..." : "Busca nos produtos cadastrados no estoque."}</p>
+            {loading ? null : error ? (
+              <p>Produtos indisponíveis. Verifique a conexão com o servidor.</p>
+            ) : results.length ? (
               <ul>
                 {results.slice(0, 5).map((product) => (
                   <li key={product.sku}>
@@ -84,7 +86,7 @@ export function Header() {
           {notificationsOpen && (
             <section id={notificationsId} className="header-popover notification-popover" aria-label="Notificações">
               <h2>Atenção à reposição</h2>
-              <p>{summary.lowStock} produtos com estoque baixo e {summary.outOfStock} esgotados.</p>
+              <p>{loading || error ? "Dados de estoque indisponíveis." : `${summary.lowStock} produtos com estoque baixo e ${summary.outOfStock} esgotados.`}</p>
               <a href="#reposicao" onClick={() => setNotificationsOpen(false)}>Ver resumo de reposição</a>
             </section>
           )}
