@@ -14,6 +14,7 @@ const routes = Router();
 routes.post("/cadastro", authController.register);
 routes.post("/login", authController.login);
 routes.get("/me", authentication, authController.me);
+routes.put("/me", authentication, authController.updateProfile);
 routes.post("/logout", authentication, authController.logout);
 
 // Categorias

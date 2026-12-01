@@ -30,6 +30,9 @@ ALTER TABLE categorias
 ALTER TABLE movimentacoes
   ALTER COLUMN usuario_id SET NOT NULL;
 
+ALTER TABLE produtos
+  DROP CONSTRAINT IF EXISTS produtos_codigo_key;
+
 DROP INDEX IF EXISTS produtos_codigo_lower_unique_idx;
 DROP INDEX IF EXISTS categorias_nome_lower_unique_idx;
 

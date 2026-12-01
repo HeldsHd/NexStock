@@ -1,34 +1,80 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { InventoryProvider } from "@/components/home/inventory-provider";
 import { Header } from "@/components/layout/header";
 import { Navigation } from "@/components/layout/navigation";
 import { CategoriesSettings } from "@/components/config/categories-settings";
 import { useUserSettings } from "@/components/config/user-settings-provider";
 import { defaultUserSettings } from "@/components/config/user-settings";
+import {
+  getCurrentAccount,
+  notifyAccountUpdated,
+  updateCurrentAccount,
+} from "@/lib/account";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import styles from "./page.module.css";
 
 function SettingsForm() {
   const { settings, updateSettings, saveSettings, loadError } = useUserSettings();
+  const [profile, setProfile] = useState({ nome: "", email: "" });
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileError, setProfileError] = useState("");
+  const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  useEffect(() => {
+    const controller = new AbortController();
 
+    async function loadProfile() {
+      try {
+        const account = await getCurrentAccount(controller.signal);
+        setProfile({ nome: account.nome, email: account.email });
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setProfileError(cause instanceof Error
+            ? cause.message
+            : "Não foi possível carregar os dados da conta.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setProfileLoading(false);
+      }
+    }
+
+    void loadProfile();
+    return () => controller.abort();
+  }, []);
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving || profileLoading || profileError) return;
+
+    setSaving(true);
+    setFeedback("");
     try {
-      saveSettings();
-      setFeedback("Preferências salvas neste navegador.");
-    } catch {
-      setFeedback("Não foi possível salvar. Verifique as permissões de armazenamento do navegador.");
+      const account = await updateCurrentAccount(profile.nome, profile.email);
+      setProfile({ nome: account.nome, email: account.email });
+      notifyAccountUpdated(account);
+
+      try {
+        saveSettings();
+        setFeedback("Perfil atualizado no backend e preferências salvas neste navegador.");
+      } catch {
+        setFeedback("Perfil atualizado no backend, mas não foi possível salvar as preferências neste navegador.");
+      }
+    } catch (cause) {
+      setFeedback(cause instanceof Error
+        ? cause.message
+        : "Não foi possível atualizar os dados da conta.");
+    } finally {
+      setSaving(false);
     }
   }
 
   function restoreDefaults() {
     updateSettings(defaultUserSettings);
-    setFeedback("Padrões restaurados no formulário. Salve para aplicar.");
+    setFeedback("Padrões de aparência restaurados. Salve para aplicar.");
   }
 
   return (
@@ -39,19 +85,21 @@ function SettingsForm() {
             <span className={styles.cardIcon}><Icon name="user" /></span>
             <div>
               <h2 id="profile-title">Perfil do usuário</h2>
-              <p>Personalize como suas informações aparecem neste navegador.</p>
+              <p>Atualize os dados da sua conta.</p>
             </div>
           </div>
           <label className={styles.field}>
-            <span>Nome de exibição</span>
+            <span>Nome</span>
             <input
               type="text"
               name="displayName"
               autoComplete="name"
-              maxLength={60}
+              maxLength={120}
               placeholder="Seu nome"
-              value={settings.displayName}
-              onChange={(event) => updateSettings({ ...settings, displayName: event.target.value })}
+              value={profile.nome}
+              onChange={(event) => setProfile({ ...profile, nome: event.target.value })}
+              required
+              disabled={profileLoading || Boolean(profileError)}
             />
           </label>
           <label className={styles.field}>
@@ -60,12 +108,17 @@ function SettingsForm() {
               type="email"
               name="email"
               autoComplete="email"
+              maxLength={160}
               placeholder="voce@exemplo.com"
-              value={settings.email}
-              onChange={(event) => updateSettings({ ...settings, email: event.target.value })}
+              value={profile.email}
+              onChange={(event) => setProfile({ ...profile, email: event.target.value })}
+              required
+              disabled={profileLoading || Boolean(profileError)}
             />
           </label>
-          <p className={styles.note}>Esses dados são preferências locais e não alteram sua conta de acesso.</p>
+          <p className={styles.note}>Este e-mail também será usado para entrar na sua conta.</p>
+          {profileLoading && <p className={styles.note}>Carregando os dados da conta...</p>}
+          {profileError && <p className={styles.feedback} role="alert">{profileError}</p>}
         </section>
 
         <section className={`detail-card ${styles.card} ${styles.appearanceCard}`} aria-labelledby="appearance-title">
@@ -149,11 +202,14 @@ function SettingsForm() {
 
       <footer className={styles.actions}>
         <p className={styles.feedback} role="status" aria-live="polite">
-          {feedback || loadError || "As preferências ficam salvas somente neste navegador."}
+          {feedback || profileError || loadError || "Os dados do perfil serão salvos na sua conta."}
         </p>
         <div className={styles.buttons}>
           <Button variant="secondary" type="button" onClick={restoreDefaults}>Restaurar padrões</Button>
-          <Button type="submit"><Icon name="check" />Salvar alterações</Button>
+          <Button type="submit" disabled={saving || profileLoading || Boolean(profileError)}>
+            <Icon name="check" />
+            {saving ? "Salvando..." : "Salvar alterações"}
+          </Button>
         </div>
       </footer>
     </form>

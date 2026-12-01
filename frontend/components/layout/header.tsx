@@ -5,23 +5,12 @@ import { useRouter } from "next/navigation";
 import { useInventory } from "@/components/home/inventory-provider";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/layout/logo";
+import {
+  accountUpdatedEvent,
+  getCurrentAccount,
+  type AccountProfile,
+} from "@/lib/account";
 import { apiBaseUrl } from "@/lib/products";
-
-type AccountResponse = {
-  usuario: {
-    id: number;
-    nome: string;
-  };
-};
-
-function isAccountResponse(value: unknown): value is AccountResponse {
-  if (!value || typeof value !== "object") return false;
-  const account = value as Record<string, unknown>;
-  if (!account.usuario || typeof account.usuario !== "object") return false;
-
-  const user = account.usuario as Record<string, unknown>;
-  return Number.isSafeInteger(user.id) && typeof user.nome === "string";
-}
 
 export function Header() {
   const router = useRouter();
@@ -77,18 +66,8 @@ export function Header() {
 
     async function loadAccount() {
       try {
-        const response = await fetch(`${apiBaseUrl}/me`, {
-          credentials: "include",
-          cache: "no-store",
-          signal: controller.signal,
-        });
-        const result: unknown = await response.json().catch(() => null);
-
-        if (!response.ok || !isAccountResponse(result)) {
-          throw new Error("Não foi possível identificar a loja desta conta.");
-        }
-
-        setAccountName(result.usuario.nome);
+        const account = await getCurrentAccount(controller.signal);
+        setAccountName(account.nome);
       } catch (cause) {
         if (!controller.signal.aborted) {
           setAccountError(cause instanceof Error
@@ -98,8 +77,18 @@ export function Header() {
       }
     }
 
+    function handleAccountUpdated(event: Event) {
+      const account = (event as CustomEvent<AccountProfile>).detail;
+      setAccountName(account.nome);
+      setAccountError("");
+    }
+
     void loadAccount();
-    return () => controller.abort();
+    window.addEventListener(accountUpdatedEvent, handleAccountUpdated);
+    return () => {
+      controller.abort();
+      window.removeEventListener(accountUpdatedEvent, handleAccountUpdated);
+    };
   }, []);
 
   useEffect(() => {

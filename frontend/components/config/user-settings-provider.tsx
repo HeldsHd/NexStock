@@ -48,8 +48,13 @@ export function UserSettingsProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      setSettings(parsed);
-      applySettings(parsed);
+      const preferences = {
+        theme: parsed.theme,
+        accent: parsed.accent,
+        reduceMotion: parsed.reduceMotion,
+      };
+      setSettings(preferences);
+      applySettings(preferences);
     } catch {
       setLoadError("Não foi possível carregar as preferências salvas neste navegador.");
       applySettings(defaultUserSettings);
@@ -62,7 +67,12 @@ export function UserSettingsProvider({ children }: { children: ReactNode }) {
   }
 
   function saveSettings() {
-    window.localStorage.setItem(userSettingsStorageKey, JSON.stringify(settings));
+    const preferences: UserSettings = {
+      theme: settings.theme,
+      accent: settings.accent,
+      reduceMotion: settings.reduceMotion,
+    };
+    window.localStorage.setItem(userSettingsStorageKey, JSON.stringify(preferences));
   }
 
   return (

@@ -101,6 +101,7 @@ O endereço-base padrão é `http://localhost:3001`.
 | `POST` | `/cadastro` | Cadastrar usuário | Público |
 | `POST` | `/login` | Iniciar sessão | Público |
 | `GET` | `/me` | Consultar usuário autenticado | Protegido |
+| `PUT` | `/me` | Atualizar nome e e-mail do usuário autenticado | Protegido |
 | `POST` | `/logout` | Encerrar sessão | Protegido |
 | `GET`, `POST` | `/categorias` | Listar e cadastrar categorias | Protegido |
 | `PUT`, `DELETE` | `/categorias/:id` | Editar e excluir categoria | Protegido |

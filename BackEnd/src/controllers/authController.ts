@@ -139,13 +139,82 @@ const authController = {
     }
   },
 
-  me(req: Request, res: Response) {
-    res.json({
-      usuario: {
-        id: req.session.usuarioId,
-        nome: req.session.usuarioNome,
-      },
-    });
+  async me(req: Request, res: Response) {
+    try {
+      const resultado = await db.query(
+        "SELECT id, nome, email FROM usuarios WHERE id = $1",
+        [req.session.usuarioId]
+      );
+
+      if (resultado.rowCount === 0) {
+        res.status(401).json({ erro: "Conta não encontrada." });
+        return;
+      }
+
+      res.json({ usuario: resultado.rows[0] });
+    } catch (erro) {
+      console.error("Erro ao consultar a conta:", erro);
+      res.status(500).json({ erro: "Erro ao consultar a conta." });
+    }
+  },
+
+  async updateProfile(req: Request, res: Response) {
+    const nome = typeof req.body?.nome === "string" ? req.body.nome.trim() : "";
+    const email = typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+
+    if (!nome || nome.length > 120 || !email || email.length > 160) {
+      res.status(400).json({
+        erro: "Informe nome e e-mail válidos (máximo de 120 e 160 caracteres).",
+      });
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ erro: "Informe um e-mail válido." });
+      return;
+    }
+
+    try {
+      const resultado = await db.query(
+        `UPDATE usuarios
+         SET nome = $1, email = $2
+         WHERE id = $3
+         RETURNING id, nome, email`,
+        [nome, email, req.session.usuarioId]
+      );
+
+      if (resultado.rowCount === 0) {
+        res.status(404).json({ erro: "Conta não encontrada." });
+        return;
+      }
+
+      const usuario = resultado.rows[0];
+      req.session.usuarioNome = usuario.nome;
+      req.session.save((erro) => {
+        if (erro) {
+          console.error("Erro ao atualizar a sessão da conta:", erro);
+          res.status(500).json({ erro: "Conta atualizada, mas não foi possível atualizar a sessão." });
+          return;
+        }
+
+        res.json({ usuario });
+      });
+    } catch (erro) {
+      if (
+        typeof erro === "object" &&
+        erro !== null &&
+        "code" in erro &&
+        erro.code === "23505"
+      ) {
+        res.status(409).json({ erro: "Este e-mail já está cadastrado." });
+        return;
+      }
+
+      console.error("Erro ao atualizar a conta:", erro);
+      res.status(500).json({ erro: "Erro ao atualizar a conta." });
+    }
   },
 
   logout(req: Request, res: Response) {
