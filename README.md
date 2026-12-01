@@ -4,6 +4,12 @@
 
 Sistema de gestão de estoque para uma loja de roupas, desenvolvido como projeto fictício em grupo para o TCC do Forja.
 
+## Integrantes
+
+- Bryan David
+- Vinicius Lima
+- Henrique
+
 ## Tecnologias
 
 - **Frontend:** Next.js 16, React, TypeScript e Tailwind CSS.
