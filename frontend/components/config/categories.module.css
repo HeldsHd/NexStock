@@ -106,12 +106,56 @@
 }
 
 .list li {
-  padding: var(--space-2) var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-full);
   background: var(--color-surface-raised);
   color: var(--color-text);
   font-size: var(--text-sm);
+}
+
+.categoryName {
+  padding: 0 var(--space-2);
+}
+
+.categoryActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.categoryActions button {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.categoryActions button:hover {
+  background: var(--color-background);
+  color: var(--color-primary);
+}
+
+.editRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.editRow input {
+  width: 180px;
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-background);
+  color: var(--color-text);
 }
 
 @media (min-width: 640px) {

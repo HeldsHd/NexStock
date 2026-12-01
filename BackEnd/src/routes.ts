@@ -18,6 +18,8 @@ routes.post("/logout", authentication, authController.logout);
 // Categorias
 routes.get("/categorias", authentication, categoriaController.list);
 routes.post("/categorias", authentication, categoriaController.create);
+routes.put("/categorias/:id", authentication, categoriaController.update);
+routes.delete("/categorias/:id", authentication, categoriaController.delete);
 
 // Produtos
 routes.get("/produtos", authentication, produtoController.list);
