@@ -1,12 +1,35 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useInventory } from "@/components/home/inventory-provider";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/layout/logo";
+import { apiBaseUrl } from "@/lib/products";
+
+type AccountResponse = {
+  usuario: {
+    id: number;
+    nome: string;
+  };
+};
+
+function isAccountResponse(value: unknown): value is AccountResponse {
+  if (!value || typeof value !== "object") return false;
+  const account = value as Record<string, unknown>;
+  if (!account.usuario || typeof account.usuario !== "object") return false;
+
+  const user = account.usuario as Record<string, unknown>;
+  return Number.isSafeInteger(user.id) && typeof user.nome === "string";
+}
 
 export function Header() {
+  const router = useRouter();
   const { products, summary, loading, error } = useInventory();
+  const [accountName, setAccountName] = useState("");
+  const [accountError, setAccountError] = useState("");
+  const [logoutError, setLogoutError] = useState("");
+  const [loggingOut, setLoggingOut] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
@@ -16,6 +39,68 @@ export function Header() {
   const notificationsId = useId();
   const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
   const results = products.filter((product) => `${product.name} ${product.sku}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery));
+
+  async function handleLogout() {
+    if (loggingOut) return;
+
+    setLoggingOut(true);
+    setLogoutError("");
+
+    try {
+      const response = await fetch(`${apiBaseUrl}/logout`, {
+        method: "POST",
+        credentials: "include",
+      });
+
+      if (!response.ok && response.status !== 401) {
+        const result: unknown = await response.json().catch(() => null);
+        const message = result && typeof result === "object" &&
+          "erro" in result && typeof result.erro === "string"
+          ? result.erro
+          : "Não foi possível encerrar a sessão.";
+        throw new Error(message);
+      }
+
+      router.replace("/");
+      router.refresh();
+    } catch (cause) {
+      setLogoutError(cause instanceof Error
+        ? cause.message
+        : "Não foi possível encerrar a sessão.");
+    } finally {
+      setLoggingOut(false);
+    }
+  }
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    async function loadAccount() {
+      try {
+        const response = await fetch(`${apiBaseUrl}/me`, {
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const result: unknown = await response.json().catch(() => null);
+
+        if (!response.ok || !isAccountResponse(result)) {
+          throw new Error("Não foi possível identificar a loja desta conta.");
+        }
+
+        setAccountName(result.usuario.nome);
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setAccountError(cause instanceof Error
+            ? cause.message
+            : "Não foi possível identificar a loja desta conta.");
+        }
+      }
+    }
+
+    void loadAccount();
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (searchOpen) searchRef.current?.focus();
@@ -75,6 +160,27 @@ export function Header() {
         )}
       </div>
       <div className="header-actions">
+        <span
+          className="header-account"
+          title={logoutError || accountError || accountName}
+          aria-live="polite"
+        >
+          {logoutError
+            ? "Falha ao sair"
+            : accountName
+            ? `Loja de ${accountName}`
+            : accountError
+              ? "Loja indisponível"
+              : "Carregando loja..."}
+        </span>
+        <button
+          className="header-logout"
+          type="button"
+          onClick={handleLogout}
+          disabled={loggingOut}
+        >
+          {loggingOut ? "Saindo..." : "Sair"}
+        </button>
         <button className="icon-button mobile-search-toggle" type="button" aria-label="Abrir busca" aria-expanded={searchOpen} aria-controls={searchId} onClick={openSearch}>
           <Icon name="search" />
         </button>

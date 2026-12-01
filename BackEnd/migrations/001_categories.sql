@@ -6,17 +6,52 @@ CREATE TABLE IF NOT EXISTS categorias (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS categorias_nome_lower_unique_idx
-  ON categorias (LOWER(nome));
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute
+    WHERE attrelid = 'categorias'::regclass
+      AND attname = 'usuario_id'
+      AND NOT attisdropped
+  ) THEN
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS categorias_usuario_nome_lower_unique_idx
+             ON categorias (usuario_id, LOWER(nome))';
+  ELSE
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS categorias_nome_lower_unique_idx
+             ON categorias (LOWER(nome))';
+  END IF;
+END $$;
 
 ALTER TABLE produtos
   ADD COLUMN IF NOT EXISTS categoria VARCHAR(80);
 
-INSERT INTO categorias (nome)
-SELECT DISTINCT BTRIM(categoria)
-FROM produtos
-WHERE categoria IS NOT NULL
-  AND BTRIM(categoria) <> ''
-ON CONFLICT DO NOTHING;
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute
+    WHERE attrelid = 'categorias'::regclass
+      AND attname = 'usuario_id'
+      AND NOT attisdropped
+  ) THEN
+    EXECUTE $sql$
+      INSERT INTO categorias (usuario_id, nome)
+      SELECT DISTINCT usuario_id, BTRIM(categoria)
+      FROM produtos
+      WHERE usuario_id IS NOT NULL
+        AND categoria IS NOT NULL
+        AND BTRIM(categoria) <> ''
+      ON CONFLICT DO NOTHING
+    $sql$;
+  ELSE
+    INSERT INTO categorias (nome)
+    SELECT DISTINCT BTRIM(categoria)
+    FROM produtos
+    WHERE categoria IS NOT NULL
+      AND BTRIM(categoria) <> ''
+    ON CONFLICT DO NOTHING;
+  END IF;
+END $$;
 
 COMMIT;

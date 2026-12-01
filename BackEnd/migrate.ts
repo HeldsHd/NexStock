@@ -47,6 +47,12 @@ async function migrate() {
     );
     await db.query(productImageVersionMigration);
 
+    const storeOwnershipMigration = await readFile(
+      resolve(process.cwd(), "migrations", "007_store_ownership.sql"),
+      "utf8"
+    );
+    await db.query(storeOwnershipMigration);
+
     console.log("Migrações aplicadas com sucesso.");
   } catch (error) {
     console.error("Erro ao aplicar as migrações:", error);

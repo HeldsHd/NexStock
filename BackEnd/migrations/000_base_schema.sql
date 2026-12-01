@@ -21,7 +21,21 @@ CREATE TABLE IF NOT EXISTS produtos (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS produtos_codigo_lower_unique_idx
-  ON produtos (LOWER(codigo));
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_attribute
+    WHERE attrelid = 'produtos'::regclass
+      AND attname = 'usuario_id'
+      AND NOT attisdropped
+  ) THEN
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS produtos_usuario_codigo_lower_unique_idx
+             ON produtos (usuario_id, LOWER(codigo))';
+  ELSE
+    EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS produtos_codigo_lower_unique_idx
+             ON produtos (LOWER(codigo))';
+  END IF;
+END $$;
 
 COMMIT;

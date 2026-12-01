@@ -33,6 +33,7 @@ Desenvolver um sistema centralizado e fácil de entender para organizar os produ
 ## O que o sistema oferece
 
 - **Acesso com login:** autenticação por sessão para acessar os recursos protegidos.
+- **Lojas independentes:** cada conta tem seus próprios produtos, categorias e movimentações.
 - **Visão geral:** resumo do estoque, movimentações recentes e itens que precisam de reposição.
 - **Catálogo de produtos:** cadastro, consulta, edição e exclusão de produtos.
 - **Informações do produto:** código, preço, quantidade, categoria, fornecedor, estoque mínimo e imagem.
@@ -125,6 +126,8 @@ O projeto usa PostgreSQL e pode apontar para uma instância local ou para um ban
 | `sessoes` | Sessões de login gerenciadas pelo backend |
 
 As migrations ficam em [`BackEnd/migrations`](BackEnd/migrations) e são aplicadas em ordem pelo comando `npm run migrate --prefix BackEnd`. As tabelas `usuarios` e `produtos` são criadas pela migration inicial; não é necessário criar o esquema manualmente.
+
+Cada usuário representa uma loja: os produtos, categorias e movimentações ficam associados à conta autenticada e não são compartilhados entre lojas. A migration `007_store_ownership.sql` associa os registros existentes ao usuário mais antigo antes de habilitar o isolamento.
 
 ## Como executar
 

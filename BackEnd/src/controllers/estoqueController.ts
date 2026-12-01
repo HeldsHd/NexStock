@@ -26,15 +26,16 @@ async function changeStock(req: Request, res: Response, type: MovementType) {
       `WITH produto_atualizado AS (
          UPDATE produtos
          SET quantidade = quantidade ${operator} $1
-         WHERE id = $2
+         WHERE id = $2 AND usuario_id = $5
            ${stockCondition}
          RETURNING *
        ),
        movimentacao AS (
          INSERT INTO movimentacoes
-           (produto_id, produto_nome, produto_codigo, tipo, quantidade,
+           (usuario_id, produto_id, produto_nome, produto_codigo, tipo, quantidade,
             estoque_anterior, estoque_novo, usuario_nome)
          SELECT
+           $5,
            id,
            nome,
            codigo,
@@ -49,7 +50,13 @@ async function changeStock(req: Request, res: Response, type: MovementType) {
        SELECT ${productJson("produto_atualizado", "movimentacao.created_at")} AS produto
        FROM produto_atualizado
        JOIN movimentacao ON TRUE`,
-      [quantidade, produtoId, type, req.session.usuarioNome?.trim() || "Usuário"]
+      [
+        quantidade,
+        produtoId,
+        type,
+        req.session.usuarioNome?.trim() || "Usuário",
+        req.session.usuarioId,
+      ]
     );
 
     if (result.rowCount === 0) {
@@ -74,12 +81,14 @@ async function changeStock(req: Request, res: Response, type: MovementType) {
 }
 
 const estoqueController = {
-  async list(_req: Request, res: Response) {
+  async list(req: Request, res: Response) {
     try {
       const resultado = await db.query(
         `SELECT id, nome, codigo, quantidade
          FROM produtos
-         ORDER BY nome`
+         WHERE usuario_id = $1
+         ORDER BY nome`,
+        [req.session.usuarioId]
       );
 
       res.json(resultado.rows);
@@ -89,7 +98,7 @@ const estoqueController = {
     }
   },
 
-  async listMovements(_req: Request, res: Response) {
+  async listMovements(req: Request, res: Response) {
     try {
       const result = await db.query(`SELECT
            id,
@@ -103,7 +112,10 @@ const estoqueController = {
            usuario_nome AS "userName",
            created_at AS "createdAt"
          FROM movimentacoes
-         ORDER BY created_at DESC, id DESC`);
+         WHERE usuario_id = $1
+         ORDER BY created_at DESC, id DESC`,
+        [req.session.usuarioId]
+      );
       res.json(result.rows);
     } catch (erro) {
       console.error(erro);

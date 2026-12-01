@@ -2,10 +2,11 @@ import type { Request, Response } from "express";
 import { db } from "../db.js";
 
 const categoriaController = {
-  async list(_req: Request, res: Response) {
+  async list(req: Request, res: Response) {
     try {
       const resultado = await db.query(
-        "SELECT id, nome FROM categorias ORDER BY nome ASC"
+        "SELECT id, nome FROM categorias WHERE usuario_id = $1 ORDER BY nome ASC",
+        [req.session.usuarioId]
       );
 
       res.json(resultado.rows);
@@ -26,10 +27,10 @@ const categoriaController = {
 
     try {
       const resultado = await db.query(
-        `INSERT INTO categorias (nome)
-         VALUES ($1)
+        `INSERT INTO categorias (usuario_id, nome)
+         VALUES ($1, $2)
          RETURNING id, nome`,
-        [nome]
+        [req.session.usuarioId, nome]
       );
 
       res.status(201).json(resultado.rows[0]);
@@ -66,8 +67,8 @@ const categoriaController = {
 
     try {
       const anterior = await db.query(
-        "SELECT nome FROM categorias WHERE id = $1",
-        [id]
+        "SELECT nome FROM categorias WHERE id = $1 AND usuario_id = $2",
+        [id, req.session.usuarioId]
       );
 
       if (anterior.rowCount === 0) {
@@ -79,16 +80,16 @@ const categoriaController = {
         `WITH categoria_atualizada AS (
            UPDATE categorias
            SET nome = $1
-           WHERE id = $2
+           WHERE id = $2 AND usuario_id = $3
            RETURNING id, nome
          )
          SELECT id, nome FROM categoria_atualizada`,
-        [nome, id]
+        [nome, id, req.session.usuarioId]
       );
 
       await db.query(
-        "UPDATE produtos SET categoria = $1 WHERE LOWER(categoria) = LOWER($2)",
-        [nome, anterior.rows[0].nome]
+        "UPDATE produtos SET categoria = $1 WHERE LOWER(categoria) = LOWER($2) AND usuario_id = $3",
+        [nome, anterior.rows[0].nome, req.session.usuarioId]
       );
 
       res.json(resultado.rows[0]);
@@ -118,8 +119,8 @@ const categoriaController = {
 
     try {
       const categoria = await db.query(
-        "SELECT nome FROM categorias WHERE id = $1",
-        [id]
+        "SELECT nome FROM categorias WHERE id = $1 AND usuario_id = $2",
+        [id, req.session.usuarioId]
       );
 
       if (categoria.rowCount === 0) {
@@ -128,11 +129,14 @@ const categoriaController = {
       }
 
       await db.query(
-        "UPDATE produtos SET categoria = NULL WHERE LOWER(categoria) = LOWER($1)",
-        [categoria.rows[0].nome]
+        "UPDATE produtos SET categoria = NULL WHERE LOWER(categoria) = LOWER($1) AND usuario_id = $2",
+        [categoria.rows[0].nome, req.session.usuarioId]
       );
 
-      await db.query("DELETE FROM categorias WHERE id = $1", [id]);
+      await db.query(
+        "DELETE FROM categorias WHERE id = $1 AND usuario_id = $2",
+        [id, req.session.usuarioId]
+      );
 
       res.json({ mensagem: "Categoria excluída com sucesso." });
     } catch (erro) {

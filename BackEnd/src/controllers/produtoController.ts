@@ -46,7 +46,7 @@ function parseProductImageUrl(value: unknown): string | null | false {
 }
 
 const produtoController = {
-  async list(_req: Request, res: Response) {
+  async list(req: Request, res: Response) {
     try {
       const resultado = await db.query(
         `SELECT ${productJson("produto", `(SELECT movimentacao.created_at
@@ -55,7 +55,9 @@ const produtoController = {
                                            ORDER BY movimentacao.created_at DESC, movimentacao.id DESC
                                            LIMIT 1)`)} AS produto
          FROM produtos produto
-         ORDER BY produto.id DESC`
+         WHERE produto.usuario_id = $1
+         ORDER BY produto.id DESC`,
+        [req.session.usuarioId]
       );
 
       res.json(resultado.rows.map((row) => row.produto));
@@ -74,8 +76,8 @@ const produtoController = {
                                            ORDER BY movimentacao.created_at DESC, movimentacao.id DESC
                                            LIMIT 1)`)} AS produto
          FROM produtos produto
-         WHERE produto.id = $1`,
-        [req.params.id]
+         WHERE produto.id = $1 AND produto.usuario_id = $2`,
+        [req.params.id, req.session.usuarioId]
       );
 
       if (resultado.rowCount === 0) {
@@ -124,8 +126,8 @@ const produtoController = {
       let categoriaNome = categoria?.trim() || null;
       if (categoriaNome) {
         const categoriaExistente = await db.query(
-          "SELECT nome FROM categorias WHERE LOWER(nome) = LOWER($1)",
-          [categoriaNome]
+          "SELECT nome FROM categorias WHERE LOWER(nome) = LOWER($1) AND usuario_id = $2",
+          [categoriaNome, req.session.usuarioId]
         );
         if (categoriaExistente.rowCount === 0) {
           res.status(400).json({ erro: "A categoria selecionada não existe." });
@@ -137,22 +139,22 @@ const produtoController = {
       const resultado = await db.query(
         `WITH produto_criado AS (
            INSERT INTO produtos
-            (nome, codigo, preco_centavos, quantidade, quantidade_minima, categoria, fornecedor)
-          VALUES ($1, $2, $3, $4, $5, $6, $7)
+             (usuario_id, nome, codigo, preco_centavos, quantidade, quantidade_minima, categoria, fornecedor)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
            RETURNING *
          ),
-        produto_imagem AS (
-          INSERT INTO produto_imagens (produto_id, imagem_url, imagem, imagem_mime)
-          SELECT id, $8::text, $9::bytea, $10::varchar(40)
-          FROM produto_criado
-          WHERE $8::text IS NOT NULL OR $9::bytea IS NOT NULL
-          RETURNING produto_id, imagem_url, (imagem IS NOT NULL) AS has_binary, updated_at
-        ),
+         produto_imagem AS (
+           INSERT INTO produto_imagens (produto_id, imagem_url, imagem, imagem_mime)
+           SELECT id, $9::text, $10::bytea, $11::varchar(40)
+           FROM produto_criado
+           WHERE $9::text IS NOT NULL OR $10::bytea IS NOT NULL
+           RETURNING produto_id, imagem_url, (imagem IS NOT NULL) AS has_binary, updated_at
+         ),
          movimentacao AS (
            INSERT INTO movimentacoes
-             (produto_id, produto_nome, produto_codigo, tipo, quantidade,
+             (usuario_id, produto_id, produto_nome, produto_codigo, tipo, quantidade,
               estoque_anterior, estoque_novo, usuario_nome)
-          SELECT id, nome, codigo, 'entrada', quantidade, 0, quantidade, $11
+           SELECT usuario_id, id, nome, codigo, 'entrada', quantidade, 0, quantidade, $12
            FROM produto_criado
            WHERE quantidade > 0
            RETURNING id, created_at
@@ -173,6 +175,7 @@ const produtoController = {
          LEFT JOIN movimentacao ON TRUE
          LEFT JOIN produto_imagem ON produto_imagem.produto_id = produto_criado.id`,
         [
+          req.session.usuarioId,
           nome.trim(),
           codigo.trim(),
           preco_centavos,
@@ -233,8 +236,8 @@ const produtoController = {
         categoriaNome = categoria.trim() || null;
         if (categoriaNome) {
           const categoriaExistente = await db.query(
-            "SELECT nome FROM categorias WHERE LOWER(nome) = LOWER($1)",
-            [categoriaNome]
+            "SELECT nome FROM categorias WHERE LOWER(nome) = LOWER($1) AND usuario_id = $2",
+            [categoriaNome, req.session.usuarioId]
           );
           if (categoriaExistente.rowCount === 0) {
             res.status(400).json({ erro: "A categoria selecionada não existe." });
@@ -253,7 +256,7 @@ const produtoController = {
                quantidade_minima = $4,
                categoria = CASE WHEN $5::boolean THEN $6::text ELSE categoria END,
                fornecedor = CASE WHEN $7::boolean THEN $8::varchar ELSE fornecedor END
-           WHERE id = $9
+           WHERE id = $9 AND usuario_id = $14
            RETURNING *
          ),
          produto_imagem AS (
@@ -293,6 +296,7 @@ const produtoController = {
           productImage?.data ?? null,
           productImage?.mimeType ?? null,
           Boolean(productImage || productImageUrl),
+          req.session.usuarioId,
         ]
       );
 
@@ -316,8 +320,8 @@ const produtoController = {
   async delete(req: Request, res: Response) {
     try {
       const resultado = await db.query(
-        "DELETE FROM produtos WHERE id = $1 RETURNING id",
-        [req.params.id]
+        "DELETE FROM produtos WHERE id = $1 AND usuario_id = $2 RETURNING id",
+        [req.params.id, req.session.usuarioId]
       );
 
       if (resultado.rowCount === 0) {
@@ -335,8 +339,11 @@ const produtoController = {
   async getImage(req: Request, res: Response) {
     try {
       const resultado = await db.query(
-        "SELECT imagem, imagem_mime FROM produto_imagens WHERE produto_id = $1",
-        [req.params.id]
+        `SELECT produto_imagens.imagem, produto_imagens.imagem_mime
+         FROM produto_imagens
+         JOIN produtos ON produtos.id = produto_imagens.produto_id
+         WHERE produto_imagens.produto_id = $1 AND produtos.usuario_id = $2`,
+        [req.params.id, req.session.usuarioId]
       );
 
       if (resultado.rowCount === 0 || !Buffer.isBuffer(resultado.rows[0].imagem)) {
