@@ -118,8 +118,8 @@ export function ProductsTable({ products, loading, hasFilters, onClearFilters, o
                           <Image
                             src={product.imageUrl}
                             alt={`Imagem de ${product.name}`}
-                            width={240}
-                            height={180}
+                            width={400}
+                            height={400}
                             className={styles.productPhoto}
                             unoptimized
                             crossOrigin={product.imageUrl.startsWith(`${apiBaseUrl}/produtos/`) ? "use-credentials" : undefined}
@@ -132,7 +132,6 @@ export function ProductsTable({ products, loading, hasFilters, onClearFilters, o
                             <path className={styles.shirtMark} d="M113 72h14v14h-14z" />
                           </svg>
                         )}
-                        <figcaption>{product.imageUrl ? "Foto do produto" : "Imagem ilustrativa"}</figcaption>
                       </figure>
                       <div className={styles.productExpansionInfo}>
                         <div className={styles.expansionHeading}>

@@ -5,6 +5,12 @@ import { db } from "./src/db.js";
 
 async function migrate() {
   try {
+    const baseSchemaMigration = await readFile(
+      resolve(process.cwd(), "migrations", "000_base_schema.sql"),
+      "utf8"
+    );
+    await db.query(baseSchemaMigration);
+
     const categoriesMigration = await readFile(
       resolve(process.cwd(), "migrations", "001_categories.sql"),
       "utf8"

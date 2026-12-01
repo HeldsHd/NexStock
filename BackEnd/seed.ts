@@ -25,7 +25,7 @@ async function seed() {
     const resultado = await db.query(
       `INSERT INTO usuarios (nome, email, senha_hash)
        VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO NOTHING
+       ON CONFLICT DO NOTHING
        RETURNING id, nome, email`,
       [nome, email, senhaHash]
     );

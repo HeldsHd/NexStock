@@ -1,8 +1,47 @@
-![NexStock logo](frontend/sources/titlepng.png)
+<div align="center">
+
+<img src="frontend/sources/titlepng.png" alt="Logo NexStock" width="360">
 
 # NexStock
 
-Sistema de gestão de estoque para uma loja de roupas, desenvolvido como projeto fictício em grupo para o TCC do Forja.
+### Controle de estoque simples, organizado e acessível
+
+Sistema web de gestão de estoque para lojas de roupas, desenvolvido como projeto em grupo do TCC do SENAI Forja.
+
+</div>
+
+---
+
+## Sobre o projeto
+
+O **NexStock** é uma aplicação web que reúne em um só lugar o cadastro de produtos, a consulta dos níveis de estoque e o registro de entradas e saídas. O projeto foi pensado para apoiar a rotina de pequenos comércios de roupas que precisam acompanhar seus produtos com mais clareza.
+
+### Problema
+
+Quando o estoque é controlado manualmente ou em registros separados, é mais difícil saber quais produtos estão disponíveis, identificar itens que precisam de reposição e consultar o histórico de alterações. Isso pode resultar em falta de produtos, compras em excesso e informações desatualizadas.
+
+### Objetivo
+
+Desenvolver um sistema centralizado e fácil de entender para organizar os produtos e acompanhar as movimentações do estoque, ajudando a equipe a consultar informações e tomar decisões de reposição.
+
+### Público-alvo
+
+- Proprietários e gestores de pequenas lojas de roupas.
+- Funcionários responsáveis pelo cadastro e controle de produtos.
+- Equipes que precisam registrar entradas, saídas e consultar o estoque.
+
+## O que o sistema oferece
+
+- **Acesso com login:** autenticação por sessão para acessar os recursos protegidos.
+- **Visão geral:** resumo do estoque, movimentações recentes e itens que precisam de reposição.
+- **Catálogo de produtos:** cadastro, consulta, edição e exclusão de produtos.
+- **Informações do produto:** código, preço, quantidade, categoria, fornecedor, estoque mínimo e imagem.
+- **Categorias:** consulta e cadastro de categorias.
+- **Movimentações:** registro e consulta do histórico de entradas e saídas.
+- **Reposição:** identificação de produtos com quantidade baixa ou zerada.
+- **Interface responsiva:** páginas adaptadas para computador, tablet e celular.
+
+> O fluxo “Esqueceu a senha?” orienta o usuário a contatar o administrador. A recuperação automática de senha não faz parte das funcionalidades implementadas.
 
 ## Integrantes
 
@@ -12,134 +51,238 @@ Sistema de gestão de estoque para uma loja de roupas, desenvolvido como projeto
 
 ## Tecnologias
 
-- **Frontend:** Next.js 16, React, TypeScript e Tailwind CSS.
-- **Backend:** Node.js, Express e TypeScript.
-- **Banco de dados:** PostgreSQL.
+| Camada | Tecnologias |
+| --- | --- |
+| Interface | Next.js 16, React 19, TypeScript e Tailwind CSS 4 |
+| API | Node.js, Express 5 e TypeScript |
+| Banco de dados | PostgreSQL, compatível com hospedagem no Neon |
+| Autenticação | Sessões HTTP, `express-session`, armazenamento de sessão no PostgreSQL e senhas protegidas com `bcryptjs` |
 
-## Requisitos
+## Como o sistema funciona
 
-- Node.js 20.9 ou superior e npm.
-- PostgreSQL acessível pela máquina onde o backend será executado.
-- Um banco com o esquema-base do projeto, incluindo as tabelas `usuarios` e `produtos`.
+O navegador carrega o frontend Next.js. O frontend envia requisições HTTP para a API Express, que valida a sessão, verifica os dados e consulta ou altera o PostgreSQL.
 
-> As migrações incluídas neste repositório complementam o esquema existente: criam categorias, adicionam o estoque mínimo e criam o histórico de movimentações. Elas não criam as tabelas-base `usuarios` e `produtos`.
+```text
+Pessoa usuária
+      │
+      ▼
+Frontend Next.js (http://localhost:3000)
+      │ requisições HTTP e cookie de sessão
+      ▼
+API Express (http://localhost:3001)
+      │ consultas parametrizadas
+      ▼
+PostgreSQL / Neon
+```
 
-## Configuração
+O backend cria a sessão do usuário após o login e a armazena no PostgreSQL. As rotas protegidas verificam essa sessão antes de executar operações.
 
-Na raiz do repositório, instale as dependências:
+### Páginas do frontend
+
+| Caminho | Conteúdo |
+| --- | --- |
+| `/` | Login |
+| `/home` | Visão geral do estoque |
+| `/Stock` | Catálogo de produtos |
+| `/movement` | Histórico de movimentações |
+| `/replacement` | Produtos que precisam de reposição |
+| `/systemConfig` | Configurações e categorias |
+
+As páginas internas e as rotas da API que acessam dados exigem autenticação.
+
+### Principais rotas da API
+
+O endereço-base padrão é `http://localhost:3001`.
+
+| Método | Rota | Finalidade | Acesso |
+| --- | --- | --- | --- |
+| `POST` | `/login` | Iniciar sessão | Público |
+| `GET` | `/me` | Consultar usuário autenticado | Protegido |
+| `POST` | `/logout` | Encerrar sessão | Protegido |
+| `GET`, `POST` | `/categorias` | Listar e cadastrar categorias | Protegido |
+| `GET`, `POST` | `/produtos` | Listar e cadastrar produtos | Protegido |
+| `GET`, `PUT`, `DELETE` | `/produtos/:id` | Consultar, editar e excluir produto | Protegido |
+| `GET` | `/produtos/:id/imagem` | Consultar imagem armazenada | Protegido |
+| `GET` | `/estoque` | Consultar quantidades em estoque | Protegido |
+| `GET` | `/estoque/movimentacoes` | Consultar histórico | Protegido |
+| `POST` | `/estoque/entrada` | Registrar entrada de produtos | Protegido |
+| `POST` | `/estoque/saida` | Registrar saída de produtos | Protegido |
+
+## Banco de dados
+
+O projeto usa PostgreSQL e pode apontar para uma instância local ou para um banco no Neon. As migrations criam as tabelas-base e complementares:
+
+| Tabela | Uso |
+| --- | --- |
+| `usuarios` | Nome, e-mail e hash da senha para autenticação |
+| `produtos` | Dados de identificação, preço e quantidade dos produtos |
+| `categorias` | Categorias disponíveis para os produtos |
+| `movimentacoes` | Histórico de entradas e saídas, com quantidades e estoque antes/depois |
+| `produto_imagens` | Imagem do produto ou endereço de imagem |
+| `sessoes` | Sessões de login gerenciadas pelo backend |
+
+As migrations ficam em [`BackEnd/migrations`](BackEnd/migrations) e são aplicadas em ordem pelo comando `npm run migrate --prefix BackEnd`. As tabelas `usuarios` e `produtos` são criadas pela migration inicial; não é necessário criar o esquema manualmente.
+
+## Como executar
+
+### Pré-requisitos
+
+- Node.js **20.9 ou superior** e npm.
+- PostgreSQL local ou banco PostgreSQL no Neon.
+- Acesso à internet para instalação inicial das dependências.
+
+### 1. Baixar e instalar dependências
+
+Na raiz do repositório:
 
 ```bash
 npm run setup
 ```
 
-Crie o arquivo de configuração do backend a partir do exemplo:
+O comando instala as dependências do backend e do frontend.
+
+### 2. Configurar o backend
+
+Crie o arquivo local de configuração a partir do exemplo:
 
 ```powershell
 Copy-Item BackEnd\.env.example BackEnd\.env
 ```
 
-Edite `BackEnd/.env` com os dados do PostgreSQL:
+Edite `BackEnd/.env`. Para Neon, copie a connection string fornecida pelo painel do Neon e mantenha o parâmetro SSL:
 
 ```dotenv
 PORT=3001
-DATABASE_URL=postgres://<usuario>:<senha>@localhost:5432/nexstock
-SESSION_SECRET=<chave-aleatoria-com-pelo-menos-32-caracteres>
+DATABASE_URL=postgresql://USUARIO:SENHA@HOST/neondb?sslmode=require
+SESSION_SECRET=gere-uma-chave-secreta-com-pelo-menos-32-caracteres
 ```
 
-O nome de usuário, a senha, o host e o nome do banco devem corresponder à sua instalação. Não compartilhe nem versione o arquivo `.env`.
+Para PostgreSQL local, um exemplo de URL é:
 
-Opcionalmente, configure `frontend/.env.local` se a API não estiver em `http://localhost:3001`:
+```dotenv
+DATABASE_URL=postgres://usuario:senha@localhost:5432/nexstock
+```
+
+Use os dados reais da sua instância. **Não publique, envie ou versione o arquivo `.env` nem compartilhe sua connection string ou senha.**
+
+`SESSION_SECRET` deve ser uma chave aleatória com pelo menos 32 caracteres. Ela é usada para assinar os cookies de sessão.
+
+### 3. Configurar o frontend (opcional)
+
+O frontend usa `http://localhost:3001` por padrão. Se a API estiver em outro endereço, crie `frontend/.env.local`:
 
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:3001
 ```
 
-Reinicie o frontend depois de alterar essa variável.
+Depois de alterar essa variável, reinicie o frontend.
 
-## Preparar o banco e criar um usuário
+### 4. Criar as tabelas
 
-1. Inicie o PostgreSQL e confirme que o banco indicado por `DATABASE_URL` está acessível.
-2. Garanta que o esquema-base, incluindo `usuarios` e `produtos`, já foi criado ou restaurado.
-3. Na raiz do projeto, aplique as migrações:
+Com `BackEnd/.env` configurado e o banco acessível, aplique as migrations:
 
-   ```bash
-   npm run migrate --prefix BackEnd
-   ```
+```bash
+npm run migrate --prefix BackEnd
+```
 
-4. Crie um usuário para entrar no sistema:
+O comando cria as tabelas-base e aplica as alterações necessárias para categorias, estoque mínimo, movimentações e imagens. Ele pode ser executado novamente para reaplicar as instruções idempotentes.
 
-   ```bash
-   npm run seed --prefix BackEnd
-   ```
+### 5. Criar o usuário de acesso
 
-   O comando solicita nome, e-mail e senha com pelo menos 12 caracteres. Usuários são armazenados no banco; a senha é salva como hash.
+Execute:
 
-## Executar em desenvolvimento
+```bash
+npm run seed --prefix BackEnd
+```
 
-Inicie frontend e backend juntos, na raiz:
+Informe nome, e-mail e uma senha com pelo menos 12 caracteres. A senha é armazenada como hash, não em texto simples. Em seguida, use esse e-mail e senha na tela de login.
+
+### 6. Iniciar a aplicação
+
+Para iniciar frontend e backend juntos:
 
 ```bash
 npm run dev
 ```
 
-Ou inicie cada serviço em um terminal separado:
+Ou abra dois terminais na raiz do repositório. No primeiro:
 
 ```bash
 npm run dev:backend
 ```
 
+No segundo:
+
 ```bash
 npm run dev:frontend
 ```
 
-Abra [http://localhost:3000](http://localhost:3000), entre com o usuário criado pelo seed e acesse a visão geral do estoque. O frontend usa a API em `http://localhost:3001` por padrão. O backend reinicia quando os arquivos TypeScript mudam.
+Abra **[http://localhost:3000](http://localhost:3000)** no navegador e entre com o usuário criado no passo anterior.
 
-## Scripts
+## Comandos disponíveis
 
-Na raiz:
-
-| Comando | Descrição |
-| --- | --- |
-| `npm run setup` | Instala dependências do backend e do frontend. |
-| `npm run dev` | Inicia backend e frontend em paralelo. |
-| `npm run dev:backend` | Inicia somente a API. |
-| `npm run dev:frontend` | Inicia somente o frontend. |
-
-No diretório `frontend`:
+### Na raiz do projeto
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run dev` | Inicia o servidor de desenvolvimento. |
-| `npm run build` | Gera a versão de produção. |
-| `npm run start` | Inicia a versão de produção após o build. |
-| `npm run lint` | Executa o ESLint. |
+| `npm run setup` | Instala dependências de backend e frontend |
+| `npm run dev` | Inicia frontend e backend juntos |
+| `npm run dev:backend` | Inicia somente a API |
+| `npm run dev:frontend` | Inicia somente o frontend |
 
-No diretório `BackEnd`:
+### Backend (`BackEnd/`)
 
 | Comando | Descrição |
 | --- | --- |
-| `npm run dev` | Inicia a API em modo de desenvolvimento. |
-| `npm run migrate` | Aplica as migrações de categorias, estoque mínimo e movimentações. |
-| `npm run seed` | Cria um usuário para autenticação. |
-| `npm run typecheck` | Verifica os tipos sem gerar arquivos. |
-| `npm run build` | Compila o TypeScript para `dist/`. |
-| `npm start` | Executa a API compilada. |
+| `npm run dev --prefix BackEnd` | Inicia a API em modo de desenvolvimento |
+| `npm run migrate --prefix BackEnd` | Cria/atualiza o esquema do banco |
+| `npm run seed --prefix BackEnd` | Cria um usuário de acesso |
+| `npm run typecheck --prefix BackEnd` | Verifica os tipos TypeScript |
+| `npm run build --prefix BackEnd` | Compila o backend para `dist/` |
+| `npm start --prefix BackEnd` | Inicia o backend compilado |
 
-## Rotas principais
+### Frontend (`frontend/`)
 
-- `/` — login.
-- `/home` — visão geral do estoque.
-- `/Stock` — catálogo de produtos.
-- `/movement` — histórico de movimentações.
-- `/replacement` — reposição de estoque.
-- `/systemConfig` — configurações do sistema.
-
-As rotas de produtos, estoque, categorias e sessão exigem login. A API Express escuta na porta `3001` por padrão; ela não possui uma página inicial própria em `/`.
+| Comando | Descrição |
+| --- | --- |
+| `npm run dev --prefix frontend` | Inicia o frontend em desenvolvimento |
+| `npm run build --prefix frontend` | Gera o build de produção |
+| `npm run start --prefix frontend` | Inicia o build de produção |
+| `npm run lint --prefix frontend` | Executa o ESLint |
 
 ## Estrutura do repositório
 
 ```text
 NexStock/
-├── BackEnd/   # API Express, migrações e seed de usuário
-└── frontend/  # Aplicação Next.js
+├── BackEnd/
+│   ├── migrations/       # Estrutura e evolução do banco PostgreSQL
+│   ├── src/
+│   │   ├── controllers/  # Regras das rotas da API
+│   │   ├── middlewares/  # Autenticação e proteção de rotas
+│   │   ├── routes.ts     # Endpoints da API
+│   │   └── app.ts        # Configuração do Express e sessões
+│   ├── migrate.ts        # Executor das migrations
+│   └── seed.ts           # Criação interativa de usuário
+├── frontend/
+│   ├── app/              # Páginas da aplicação
+│   ├── components/       # Componentes de interface
+│   ├── lib/              # Comunicação com a API e utilitários
+│   └── proxy.ts          # Proteção das páginas autenticadas
+└── README.md
 ```
+
+## Integrantes
+
+- **Bryan Moreira**
+- **Henrique Kamiski**
+- **Vinicius Lima**
+
+## Versionamento e colaboração
+
+O projeto é versionado com Git e hospedado no GitHub. O repositório possui a branch principal `main`, a branch de desenvolvimento `Dev` e branches de trabalho dos integrantes. O histórico de commits registra contribuições e evolução do sistema.
+
+## Escopo e observações
+
+- O sistema foi desenvolvido para fins acadêmicos e demonstração de gestão de estoque.
+- A recuperação de senha é orientada pelo contato com o administrador; não há fluxo automático de redefinição.
+- Para execução local, o backend aceita a origem de frontend `http://localhost:3000` e configura o cookie de sessão para desenvolvimento. Uma publicação em produção exige revisar CORS, HTTPS e a configuração de cookies seguros.

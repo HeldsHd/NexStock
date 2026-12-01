@@ -326,7 +326,7 @@
 
 .productExpansion {
   display: grid;
-  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
+  grid-template-columns: clamp(260px, 28%, 360px) minmax(0, 1fr);
   gap: var(--space-5);
   padding: var(--space-5);
   border-top: 1px solid var(--color-border);
@@ -336,7 +336,8 @@
 .productImage {
   position: relative;
   display: grid;
-  min-height: 160px;
+  align-self: stretch;
+  min-height: 320px;
   margin: 0;
   place-items: center;
   overflow: hidden;
@@ -348,26 +349,19 @@
 }
 
 .productImage svg {
-  width: min(100%, 220px);
-  height: auto;
+  width: 100%;
+  height: 100%;
   padding: var(--space-4);
+  border-radius: var(--radius-md);
 }
 
 .productPhoto {
-  width: min(100%, 220px);
-  height: 160px;
-  padding: var(--space-4);
+  width: calc(100% - 32px);
+  height: calc(100% - 32px);
+  max-height: 288px;
+  border-radius: 6px;
+  overflow: hidden;
   object-fit: contain;
-}
-
-.productImage figcaption {
-  position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-3);
-  left: var(--space-3);
-  color: var(--color-text-muted);
-  font-size: var(--text-xs);
-  text-align: center;
 }
 
 .shirtShadow {
