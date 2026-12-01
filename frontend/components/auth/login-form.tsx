@@ -3,6 +3,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 import Input from "@/components/input";
 import { Button } from "@/components/ui/button";
@@ -209,7 +210,7 @@ export function LoginForm() {
       </form>
 
       <p className={styles.caption}>
-        Seu próximo grande passo começa aqui.
+        Ainda não possui uma conta? <Link className={styles.registerLink} href="/cadastro">Cadastre-se</Link>
       </p>
     </div>
   );

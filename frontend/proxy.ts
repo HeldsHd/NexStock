@@ -6,9 +6,11 @@ const apiUrl = (
 
 export async function proxy(request: NextRequest) {
   const cookie = request.headers.get("cookie");
-  const isLoginPage = request.nextUrl.pathname === "/";
+  const publicAuthPage =
+    request.nextUrl.pathname === "/" ||
+    request.nextUrl.pathname === "/cadastro";
 
-  if (!isLoginPage && !cookie) {
+  if (!publicAuthPage && !cookie) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
@@ -22,15 +24,11 @@ export async function proxy(request: NextRequest) {
       cache: "no-store",
     });
 
-    if (isLoginPage && response.ok) {
-      return NextResponse.redirect(new URL("/home", request.url));
-    }
-
-    if (!isLoginPage && !response.ok) {
+    if (!publicAuthPage && !response.ok) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   } catch {
-    if (!isLoginPage) {
+    if (!publicAuthPage) {
       return NextResponse.redirect(new URL("/", request.url));
     }
   }
@@ -41,6 +39,7 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     "/",
+    "/cadastro",
     "/home/:path*",
     "/Stock/:path*",
     "/movement/:path*",

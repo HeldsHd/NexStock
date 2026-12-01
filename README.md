@@ -82,6 +82,7 @@ O backend cria a sessão do usuário após o login e a armazena no PostgreSQL. A
 | Caminho | Conteúdo |
 | --- | --- |
 | `/` | Login |
+| `/cadastro` | Cadastro de usuário |
 | `/home` | Visão geral do estoque |
 | `/Stock` | Catálogo de produtos |
 | `/movement` | Histórico de movimentações |
@@ -96,10 +97,12 @@ O endereço-base padrão é `http://localhost:3001`.
 
 | Método | Rota | Finalidade | Acesso |
 | --- | --- | --- | --- |
+| `POST` | `/cadastro` | Cadastrar usuário | Público |
 | `POST` | `/login` | Iniciar sessão | Público |
 | `GET` | `/me` | Consultar usuário autenticado | Protegido |
 | `POST` | `/logout` | Encerrar sessão | Protegido |
 | `GET`, `POST` | `/categorias` | Listar e cadastrar categorias | Protegido |
+| `PUT`, `DELETE` | `/categorias/:id` | Editar e excluir categoria | Protegido |
 | `GET`, `POST` | `/produtos` | Listar e cadastrar produtos | Protegido |
 | `GET`, `PUT`, `DELETE` | `/produtos/:id` | Consultar, editar e excluir produto | Protegido |
 | `GET` | `/produtos/:id/imagem` | Consultar imagem armazenada | Protegido |

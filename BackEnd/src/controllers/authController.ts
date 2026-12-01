@@ -4,6 +4,62 @@ import bcrypt from "bcryptjs";
 import { db } from "../db.js";
 
 const authController = {
+  async register(req: Request, res: Response) {
+    try {
+      const { nome, email, senha } = req.body ?? {};
+
+      if (
+        typeof nome !== "string" ||
+        typeof email !== "string" ||
+        typeof senha !== "string" ||
+        !nome.trim() ||
+        nome.trim().length > 120 ||
+        !email.trim() ||
+        email.trim().length > 160 ||
+        senha.length < 12
+      ) {
+        res.status(400).json({
+          erro: "Informe nome, e-mail válido e uma senha com pelo menos 12 caracteres.",
+        });
+        return;
+      }
+
+      const normalizedEmail = email.trim().toLowerCase();
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+      if (!emailPattern.test(normalizedEmail)) {
+        res.status(400).json({ erro: "Informe um e-mail válido." });
+        return;
+      }
+
+      const senhaHash = await bcrypt.hash(senha, 12);
+      const resultado = await db.query(
+        `INSERT INTO usuarios (nome, email, senha_hash)
+         VALUES ($1, $2, $3)
+         RETURNING id, nome, email`,
+        [nome.trim(), normalizedEmail, senhaHash]
+      );
+
+      res.status(201).json({
+        mensagem: "Usuário cadastrado com sucesso!",
+        usuario: resultado.rows[0],
+      });
+    } catch (erro) {
+      if (
+        typeof erro === "object" &&
+        erro !== null &&
+        "code" in erro &&
+        erro.code === "23505"
+      ) {
+        res.status(409).json({ erro: "Este e-mail já está cadastrado." });
+        return;
+      }
+
+      console.error("Erro no cadastro:", erro);
+      res.status(500).json({ erro: "Erro interno do servidor." });
+    }
+  },
+
   async login(req: Request, res: Response) {
     try {
       const { email, senha, lembrar } = req.body ?? {};

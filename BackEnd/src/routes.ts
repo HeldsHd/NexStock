@@ -11,6 +11,7 @@ import { authentication } from "./middlewares/authentication.js";
 const routes = Router();
 
 // Autenticação
+routes.post("/cadastro", authController.register);
 routes.post("/login", authController.login);
 routes.get("/me", authentication, authController.me);
 routes.post("/logout", authentication, authController.logout);
