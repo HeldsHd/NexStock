@@ -53,6 +53,12 @@ async function migrate() {
     );
     await db.query(storeOwnershipMigration);
 
+    const userProfileImagesMigration = await readFile(
+      resolve(process.cwd(), "migrations", "008_user_profile_images.sql"),
+      "utf8"
+    );
+    await db.query(userProfileImagesMigration);
+
     console.log("Migrações aplicadas com sucesso.");
   } catch (error) {
     console.error("Erro ao aplicar as migrações:", error);

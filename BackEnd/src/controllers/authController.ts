@@ -2,6 +2,19 @@
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { db } from "../db.js";
+import { parseImageDataUrl } from "../utils/image.js";
+
+const accountProfileQuery = `
+  SELECT usuario.id, usuario.nome, usuario.email,
+         CASE
+           WHEN imagem.usuario_id IS NOT NULL
+             THEN '/me/avatar?v=' || FLOOR(EXTRACT(EPOCH FROM imagem.updated_at) * 1000000)::BIGINT::TEXT
+           ELSE NULL
+         END AS "avatarUrl"
+  FROM usuarios usuario
+  LEFT JOIN usuario_imagens imagem ON imagem.usuario_id = usuario.id
+  WHERE usuario.id = $1
+`;
 
 const authController = {
   async register(req: Request, res: Response) {
@@ -141,10 +154,7 @@ const authController = {
 
   async me(req: Request, res: Response) {
     try {
-      const resultado = await db.query(
-        "SELECT id, nome, email FROM usuarios WHERE id = $1",
-        [req.session.usuarioId]
-      );
+      const resultado = await db.query(accountProfileQuery, [req.session.usuarioId]);
 
       if (resultado.rowCount === 0) {
         res.status(401).json({ erro: "Conta não encontrada." });
@@ -158,15 +168,49 @@ const authController = {
     }
   },
 
+  async getProfileImage(req: Request, res: Response) {
+    try {
+      const result = await db.query(
+        `SELECT imagem, imagem_mime
+         FROM usuario_imagens
+         WHERE usuario_id = $1`,
+        [req.session.usuarioId]
+      );
+
+      if (result.rowCount === 0 || !Buffer.isBuffer(result.rows[0].imagem)) {
+        res.status(404).json({ erro: "Foto de perfil não encontrada." });
+        return;
+      }
+
+      res
+        .set("Content-Type", result.rows[0].imagem_mime)
+        .set("Cache-Control", "private, max-age=31536000, immutable")
+        .set("X-Content-Type-Options", "nosniff")
+        .send(result.rows[0].imagem);
+    } catch (erro) {
+      console.error("Erro ao buscar a foto da conta:", erro);
+      res.status(500).json({ erro: "Erro ao buscar a foto da conta." });
+    }
+  },
+
   async updateProfile(req: Request, res: Response) {
     const nome = typeof req.body?.nome === "string" ? req.body.nome.trim() : "";
     const email = typeof req.body?.email === "string"
       ? req.body.email.trim().toLowerCase()
       : "";
+    const hasAvatar = Object.prototype.hasOwnProperty.call(req.body ?? {}, "avatar");
+    const avatar = hasAvatar ? parseImageDataUrl(req.body.avatar) : null;
 
     if (!nome || nome.length > 120 || !email || email.length > 160) {
       res.status(400).json({
         erro: "Informe nome e e-mail válidos (máximo de 120 e 160 caracteres).",
+      });
+      return;
+    }
+
+    if (hasAvatar && avatar === false) {
+      res.status(400).json({
+        erro: "Envie uma foto JPG, PNG ou WebP válida, com até 3 MB.",
       });
       return;
     }
@@ -176,8 +220,12 @@ const authController = {
       return;
     }
 
+    const client = await db.connect();
+
     try {
-      const resultado = await db.query(
+      await client.query("BEGIN");
+
+      const resultado = await client.query(
         `UPDATE usuarios
          SET nome = $1, email = $2
          WHERE id = $3
@@ -186,11 +234,34 @@ const authController = {
       );
 
       if (resultado.rowCount === 0) {
+        await client.query("ROLLBACK");
         res.status(404).json({ erro: "Conta não encontrada." });
         return;
       }
 
-      const usuario = resultado.rows[0];
+      if (hasAvatar) {
+        if (avatar) {
+          await client.query(
+            `INSERT INTO usuario_imagens (usuario_id, imagem, imagem_mime, updated_at)
+             VALUES ($1, $2, $3, NOW())
+             ON CONFLICT (usuario_id) DO UPDATE
+             SET imagem = EXCLUDED.imagem,
+                 imagem_mime = EXCLUDED.imagem_mime,
+                 updated_at = NOW()`,
+            [req.session.usuarioId, avatar.data, avatar.mimeType]
+          );
+        } else {
+          await client.query(
+            "DELETE FROM usuario_imagens WHERE usuario_id = $1",
+            [req.session.usuarioId]
+          );
+        }
+      }
+
+      const accountResult = await client.query(accountProfileQuery, [req.session.usuarioId]);
+      const usuario = accountResult.rows[0];
+      await client.query("COMMIT");
+
       req.session.usuarioNome = usuario.nome;
       req.session.save((erro) => {
         if (erro) {
@@ -202,6 +273,12 @@ const authController = {
         res.json({ usuario });
       });
     } catch (erro) {
+      try {
+        await client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error("Erro ao reverter a atualização da conta:", rollbackError);
+      }
+
       if (
         typeof erro === "object" &&
         erro !== null &&
@@ -214,6 +291,8 @@ const authController = {
 
       console.error("Erro ao atualizar a conta:", erro);
       res.status(500).json({ erro: "Erro ao atualizar a conta." });
+    } finally {
+      client.release();
     }
   },
 

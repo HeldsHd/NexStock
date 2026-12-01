@@ -4,6 +4,7 @@ export type AccountProfile = {
   id: number;
   nome: string;
   email: string;
+  avatarUrl: string | null;
 };
 
 type AccountResponse = {
@@ -20,7 +21,9 @@ function isAccountResponse(value: unknown): value is AccountResponse {
   const user = response.usuario as Record<string, unknown>;
   return Number.isSafeInteger(user.id) &&
     typeof user.nome === "string" &&
-    typeof user.email === "string";
+    typeof user.email === "string" &&
+    (user.avatarUrl === null ||
+      typeof user.avatarUrl === "string" && /^\/me\/avatar\?v=\d+$/.test(user.avatarUrl));
 }
 
 async function readAccountResponse(response: Response): Promise<AccountProfile> {
@@ -45,7 +48,12 @@ async function readAccountResponse(response: Response): Promise<AccountProfile> 
     throw new Error("O servidor retornou dados de conta inválidos.");
   }
 
-  return result.usuario;
+  return {
+    ...result.usuario,
+    avatarUrl: result.usuario.avatarUrl
+      ? `${apiBaseUrl}${result.usuario.avatarUrl}`
+      : null,
+  };
 }
 
 export async function getCurrentAccount(signal?: AbortSignal): Promise<AccountProfile> {
@@ -60,13 +68,18 @@ export async function getCurrentAccount(signal?: AbortSignal): Promise<AccountPr
 
 export async function updateCurrentAccount(
   nome: string,
-  email: string
+  email: string,
+  avatar?: string | null
 ): Promise<AccountProfile> {
   const response = await fetch(`${apiBaseUrl}/me`, {
     method: "PUT",
     credentials: "include",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ nome, email }),
+    body: JSON.stringify({
+      nome,
+      email,
+      ...(avatar !== undefined ? { avatar } : {}),
+    }),
   });
 
   return readAccountResponse(response);

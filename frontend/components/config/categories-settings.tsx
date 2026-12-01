@@ -125,7 +125,7 @@ export function CategoriesSettings() {
   }
 
   return (
-    <section className={`detail-card ${styles.card}`} aria-labelledby="categories-title">
+    <section id="categories-settings" className={`detail-card ${styles.card}`} aria-labelledby="categories-title">
       <div className={styles.heading}>
         <span className={styles.icon}><Icon name="box" /></span>
         <div>
