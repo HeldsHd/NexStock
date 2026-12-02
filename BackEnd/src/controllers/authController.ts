@@ -85,10 +85,7 @@ const authController = {
       return;
     }
 
-    if (
-      process.env.PASSWORD_RESET_DELIVERY === "console" &&
-      process.env.NODE_ENV !== "production"
-    ) {
+    if (process.env.NODE_ENV !== "production") {
       res.json({
         mensagem: "Modo de teste. Informe a nova senha na próxima tela.",
         modo: "teste",
@@ -97,16 +94,14 @@ const authController = {
     }
 
     res.json({
-      mensagem: "Solicite ao administrador para redefinir a senha da sua conta.",
+      mensagem:
+        "A redefinição direta está desativada em produção. Solicite ao administrador. Em desenvolvimento local, a redefinição de teste fica disponível automaticamente.",
       modo: "admin",
     });
   },
 
   async resetTestPassword(req: Request, res: Response) {
-    if (
-      process.env.PASSWORD_RESET_DELIVERY !== "console" ||
-      process.env.NODE_ENV === "production"
-    ) {
+    if (process.env.NODE_ENV === "production") {
       res.status(404).json({ erro: "Recurso indisponível." });
       return;
     }

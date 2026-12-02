@@ -169,7 +169,6 @@ PORT=3001
 DATABASE_URL=postgresql://USUARIO:SENHA@HOST/neondb?sslmode=require
 SESSION_SECRET=gere-uma-chave-secreta-com-pelo-menos-32-caracteres
 FRONTEND_URL=http://localhost:3000
-PASSWORD_RESET_DELIVERY=console
 ```
 
 Para PostgreSQL local, um exemplo de URL é:
@@ -182,7 +181,7 @@ Use os dados reais da sua instância. **Não publique, envie ou versione o arqui
 
 `SESSION_SECRET` deve ser uma chave aleatória com pelo menos 32 caracteres. Ela é usada para assinar os cookies de sessão.
 
-Para testar **Esqueceu a senha?** localmente sem uma caixa de e-mail, mantenha `PASSWORD_RESET_DELIVERY=console`. Na tela de login, informe o e-mail da conta cadastrada e escolha uma nova senha na tela seguinte. Esse modo direto é recusado quando `NODE_ENV=production`.
+Para testar **Esqueceu a senha?** localmente sem uma caixa de e-mail, informe o e-mail da conta cadastrada e escolha uma nova senha na tela seguinte. O modo direto é ativado automaticamente fora de produção e recusado quando `NODE_ENV=production`.
 
 ### 3. Configurar o frontend (opcional)
 
@@ -301,5 +300,5 @@ O projeto é versionado com Git e hospedado no GitHub. O repositório possui a b
 ## Escopo e observações
 
 - O sistema foi desenvolvido para fins acadêmicos e demonstração de gestão de estoque.
-- A redefinição direta por e-mail funciona somente em modo de teste local; em outros ambientes, solicite a troca ao administrador.
+- A redefinição direta funciona somente fora de produção; em produção, solicite a troca ao administrador.
 - Para execução local, o backend aceita a origem de frontend `http://localhost:3000` e configura o cookie de sessão para desenvolvimento. Uma publicação em produção exige revisar CORS, HTTPS e a configuração de cookies seguros.
