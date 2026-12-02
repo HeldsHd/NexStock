@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { NewProductButton } from "@/components/home/new-product-button";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -17,6 +18,8 @@ function normalize(value: string) {
 }
 
 export function ProductsCatalog() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const [products, setProducts] = useState<CatalogProduct[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [query, setQuery] = useState("");
@@ -28,6 +31,11 @@ export function ProductsCatalog() {
   const [selected, setSelected] = useState<{ product: CatalogProduct; mode: "edit" | "delete" | "restock" | "withdraw" } | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const actionTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const requestedProductId = Number(searchParams.get("product"));
+  const linkedProduct = Number.isSafeInteger(requestedProductId) && requestedProductId > 0
+    ? products.find((product) => product.id === requestedProductId)
+    : undefined;
+  const displayedQuery = linkedProduct?.name ?? query;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -61,12 +69,23 @@ export function ProductsCatalog() {
     setRevision((value) => value + 1);
   }
 
-  const normalizedQuery = normalize(query.trim());
+  function updateQuery(value: string) {
+    setQuery(value);
+    if (searchParams.has("product")) router.replace("/Stock", { scroll: false });
+  }
+
+  function clearFilters() {
+    setQuery("");
+    setCategory("");
+    if (searchParams.has("product")) router.replace("/Stock", { scroll: false });
+  }
+
+  const normalizedQuery = normalize(displayedQuery.trim());
   const filteredProducts = products.filter((product) =>
     (!category || (category === "uncategorized" ? !product.category : product.category === category)) &&
     normalize(`${product.name} ${product.sku} ${product.category}`).includes(normalizedQuery),
   );
-  const hasFilters = Boolean(query.trim() || category);
+  const hasFilters = Boolean(displayedQuery.trim() || category);
 
   function closeDialog(deleted = false) {
     setSelected(null);
@@ -99,11 +118,11 @@ export function ProductsCatalog() {
             type="search"
             aria-label="Buscar produto, SKU ou categoria"
             placeholder="Buscar produto, SKU ou categoria"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            value={displayedQuery}
+            onChange={(event) => updateQuery(event.target.value)}
           />
-          {query && (
-            <button type="button" className={`icon-button ${styles.clearSearch}`} aria-label="Limpar busca" onClick={() => setQuery("")}>
+          {displayedQuery && (
+            <button type="button" className={`icon-button ${styles.clearSearch}`} aria-label="Limpar busca" onClick={() => updateQuery("")}>
               <Icon name="close" />
             </button>
           )}
@@ -141,7 +160,9 @@ export function ProductsCatalog() {
           products={filteredProducts}
           loading={loading}
           hasFilters={hasFilters}
-          onClearFilters={() => { setQuery(""); setCategory(""); }}
+          key={linkedProduct?.id ?? "no-linked-product"}
+          focusedProductId={linkedProduct?.id ?? null}
+          onClearFilters={clearFilters}
           onAction={(product, mode, trigger) => {
             actionTriggerRef.current = trigger;
             setSelected({ product, mode });
