@@ -20,6 +20,37 @@
   min-width: 0;
 }
 
+.passwordCard {
+  margin-top: var(--space-5);
+}
+
+.passwordForm {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 38rem;
+}
+
+.passwordForm button {
+  justify-self: start;
+}
+
+.securityNotice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-warning) 45%, var(--color-border));
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-warning) 10%, var(--color-surface));
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.passwordFeedback {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .accessibilityCard {
   grid-column: 1 / -1;
 }

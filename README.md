@@ -33,6 +33,8 @@ Desenvolver um sistema centralizado e fácil de entender para organizar os produ
 ## O que o sistema oferece
 
 - **Acesso com login:** autenticação por sessão para acessar os recursos protegidos.
+- **Segurança da conta:** troca de senha nas configurações e redefinição obrigatória para contas existentes após a migration correspondente.
+- **Recuperação de senha:** redefinição direta em modo de teste local; em outros ambientes, solicitação ao administrador.
 - **Lojas independentes:** cada conta tem seus próprios produtos, categorias e movimentações.
 - **Visão geral:** resumo do estoque, movimentações recentes e itens que precisam de reposição.
 - **Catálogo de produtos:** cadastro, consulta, edição e exclusão de produtos.
@@ -42,7 +44,7 @@ Desenvolver um sistema centralizado e fácil de entender para organizar os produ
 - **Reposição:** identificação de produtos com quantidade baixa ou zerada.
 - **Interface responsiva:** páginas adaptadas para computador, tablet e celular.
 
-> O fluxo “Esqueceu a senha?” orienta o usuário a contatar o administrador. A recuperação automática de senha não faz parte das funcionalidades implementadas.
+> A redefinição direta funciona somente em modo de teste local. Fora desse modo, o usuário deve solicitar a troca ao administrador.
 
 ## Integrantes
 
@@ -84,6 +86,7 @@ O backend cria a sessão do usuário após o login e a armazena no PostgreSQL. A
 | --- | --- |
 | `/` | Login |
 | `/cadastro` | Cadastro de usuário |
+| `/redefinir-senha` | Escolha de uma nova senha no modo de teste local |
 | `/home` | Visão geral do estoque |
 | `/Stock` | Catálogo de produtos |
 | `/movement` | Histórico de movimentações |
@@ -100,8 +103,11 @@ O endereço-base padrão é `http://localhost:3001`.
 | --- | --- | --- | --- |
 | `POST` | `/cadastro` | Cadastrar usuário | Público |
 | `POST` | `/login` | Iniciar sessão | Público |
+| `POST` | `/senha/recuperar` | Iniciar recuperação de senha | Público |
+| `POST` | `/senha/redefinir-teste` | Trocar senha diretamente no modo local de teste | Somente teste |
 | `GET` | `/me` | Consultar usuário autenticado | Protegido |
 | `PUT` | `/me` | Atualizar nome e e-mail do usuário autenticado | Protegido |
+| `POST` | `/me/senha` | Trocar a senha da conta autenticada | Protegido |
 | `POST` | `/logout` | Encerrar sessão | Protegido |
 | `GET`, `POST` | `/categorias` | Listar e cadastrar categorias | Protegido |
 | `PUT`, `DELETE` | `/categorias/:id` | Editar e excluir categoria | Protegido |
@@ -162,6 +168,8 @@ Edite `BackEnd/.env`. Para Neon, copie a connection string fornecida pelo painel
 PORT=3001
 DATABASE_URL=postgresql://USUARIO:SENHA@HOST/neondb?sslmode=require
 SESSION_SECRET=gere-uma-chave-secreta-com-pelo-menos-32-caracteres
+FRONTEND_URL=http://localhost:3000
+PASSWORD_RESET_DELIVERY=console
 ```
 
 Para PostgreSQL local, um exemplo de URL é:
@@ -173,6 +181,8 @@ DATABASE_URL=postgres://usuario:senha@localhost:5432/nexstock
 Use os dados reais da sua instância. **Não publique, envie ou versione o arquivo `.env` nem compartilhe sua connection string ou senha.**
 
 `SESSION_SECRET` deve ser uma chave aleatória com pelo menos 32 caracteres. Ela é usada para assinar os cookies de sessão.
+
+Para testar **Esqueceu a senha?** localmente sem uma caixa de e-mail, mantenha `PASSWORD_RESET_DELIVERY=console`. Na tela de login, informe o e-mail da conta cadastrada e escolha uma nova senha na tela seguinte. Esse modo direto é recusado quando `NODE_ENV=production`.
 
 ### 3. Configurar o frontend (opcional)
 
@@ -192,7 +202,7 @@ Com `BackEnd/.env` configurado e o banco acessível, aplique as migrations:
 npm run migrate --prefix BackEnd
 ```
 
-O comando cria as tabelas-base e aplica as alterações necessárias para categorias, estoque mínimo, movimentações e imagens. Ele pode ser executado novamente para reaplicar as instruções idempotentes.
+O comando cria as tabelas-base e aplica as alterações necessárias para categorias, estoque mínimo, movimentações, imagens e autenticação. A migration `009_required_password_reset.sql` exige que as contas já existentes troquem a senha no próximo acesso; contas novas não são afetadas. Depois de aplicar essa migration uma vez, cada pessoa pode cadastrar sua nova senha em **Configurações > Senha**. As migrations podem ser executadas novamente.
 
 ### 5. Criar o usuário de acesso
 
@@ -291,5 +301,5 @@ O projeto é versionado com Git e hospedado no GitHub. O repositório possui a b
 ## Escopo e observações
 
 - O sistema foi desenvolvido para fins acadêmicos e demonstração de gestão de estoque.
-- A recuperação de senha é orientada pelo contato com o administrador; não há fluxo automático de redefinição.
+- A redefinição direta por e-mail funciona somente em modo de teste local; em outros ambientes, solicite a troca ao administrador.
 - Para execução local, o backend aceita a origem de frontend `http://localhost:3000` e configura o cookie de sessão para desenvolvimento. Uma publicação em produção exige revisar CORS, HTTPS e a configuração de cookies seguros.

@@ -1,11 +1,13 @@
 
 import type { Request, Response } from "express";
 import bcrypt from "bcryptjs";
+import type { PoolClient } from "pg";
 import { db } from "../db.js";
 import { parseImageDataUrl } from "../utils/image.js";
 
 const accountProfileQuery = `
   SELECT usuario.id, usuario.nome, usuario.email,
+         usuario.senha_redefinicao_obrigatoria AS "senhaRedefinicaoObrigatoria",
          CASE
            WHEN imagem.usuario_id IS NOT NULL
              THEN '/me/avatar?v=' || FLOOR(EXTRACT(EPOCH FROM imagem.updated_at) * 1000000)::BIGINT::TEXT
@@ -73,6 +75,107 @@ const authController = {
     }
   },
 
+  async requestPasswordReset(req: Request, res: Response) {
+    const email = typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      res.status(400).json({ erro: "Informe um e-mail válido." });
+      return;
+    }
+
+    if (
+      process.env.PASSWORD_RESET_DELIVERY === "console" &&
+      process.env.NODE_ENV !== "production"
+    ) {
+      res.json({
+        mensagem: "Modo de teste. Informe a nova senha na próxima tela.",
+        modo: "teste",
+      });
+      return;
+    }
+
+    res.json({
+      mensagem: "Solicite ao administrador para redefinir a senha da sua conta.",
+      modo: "admin",
+    });
+  },
+
+  async resetTestPassword(req: Request, res: Response) {
+    if (
+      process.env.PASSWORD_RESET_DELIVERY !== "console" ||
+      process.env.NODE_ENV === "production"
+    ) {
+      res.status(404).json({ erro: "Recurso indisponível." });
+      return;
+    }
+
+    const email = typeof req.body?.email === "string"
+      ? req.body.email.trim().toLowerCase()
+      : "";
+    const novaSenha = req.body?.novaSenha;
+
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+      typeof novaSenha !== "string" ||
+      novaSenha.length < 12
+    ) {
+      res.status(400).json({
+        erro: "Informe um e-mail válido e uma nova senha com pelo menos 12 caracteres.",
+      });
+      return;
+    }
+
+    let client: PoolClient | undefined;
+    try {
+      client = await db.connect();
+      await client.query("BEGIN");
+      const userResult = await client.query(
+        `SELECT id
+         FROM usuarios
+         WHERE LOWER(email) = $1
+         FOR UPDATE`,
+        [email]
+      );
+
+      if (userResult.rowCount === 0) {
+        await client.query("ROLLBACK");
+        res.status(404).json({ erro: "Não existe uma conta cadastrada com esse e-mail." });
+        return;
+      }
+
+      const usuarioId = userResult.rows[0].id as number;
+      const novaSenhaHash = await bcrypt.hash(novaSenha, 12);
+      await client.query(
+        `UPDATE usuarios
+         SET senha_hash = $1, senha_redefinicao_obrigatoria = FALSE
+         WHERE id = $2`,
+        [novaSenhaHash, usuarioId]
+      );
+      await client.query(
+        "DELETE FROM sessoes WHERE sess->>'usuarioId' = $1",
+        [String(usuarioId)]
+      );
+      await client.query("COMMIT");
+
+      res.json({ mensagem: "Senha redefinida com sucesso." });
+    } catch (erro) {
+      if (client) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          console.error("Erro ao reverter a troca de senha de teste:", rollbackError);
+        }
+      }
+
+      console.error("Erro ao trocar a senha no modo de teste:", erro);
+      res.status(500).json({ erro: "Não foi possível redefinir a senha." });
+    } finally {
+      client?.release();
+    }
+  },
+
   async login(req: Request, res: Response) {
     try {
       const { email, senha, lembrar } = req.body ?? {};
@@ -90,7 +193,7 @@ const authController = {
       }
 
       const resultado = await db.query(
-        `SELECT id, nome, senha_hash
+        `SELECT id, nome, senha_hash, senha_redefinicao_obrigatoria
          FROM usuarios
          WHERE LOWER(email) = LOWER($1)
          LIMIT 1`,
@@ -139,6 +242,7 @@ const authController = {
             usuario: {
               id: usuario.id,
               nome: usuario.nome,
+              senhaRedefinicaoObrigatoria: usuario.senha_redefinicao_obrigatoria,
             },
           });
         });
@@ -293,6 +397,67 @@ const authController = {
       res.status(500).json({ erro: "Erro ao atualizar a conta." });
     } finally {
       client.release();
+    }
+  },
+
+  async updatePassword(req: Request, res: Response) {
+    const senhaAtual = req.body?.senhaAtual;
+    const novaSenha = req.body?.novaSenha;
+
+    if (
+      typeof senhaAtual !== "string" ||
+      typeof novaSenha !== "string" ||
+      !senhaAtual ||
+      novaSenha.length < 12
+    ) {
+      res.status(400).json({
+        erro: "Informe a senha atual e uma nova senha com pelo menos 12 caracteres.",
+      });
+      return;
+    }
+
+    try {
+      const resultado = await db.query(
+        "SELECT senha_hash FROM usuarios WHERE id = $1",
+        [req.session.usuarioId]
+      );
+
+      if (resultado.rowCount === 0) {
+        res.status(404).json({ erro: "Conta não encontrada." });
+        return;
+      }
+
+      const senhaHashAtual = resultado.rows[0].senha_hash as string;
+      if (!(await bcrypt.compare(senhaAtual, senhaHashAtual))) {
+        res.status(400).json({ erro: "A senha atual está incorreta." });
+        return;
+      }
+
+      if (await bcrypt.compare(novaSenha, senhaHashAtual)) {
+        res.status(400).json({ erro: "Escolha uma senha diferente da atual." });
+        return;
+      }
+
+      const novaSenhaHash = await bcrypt.hash(novaSenha, 12);
+      const atualizacao = await db.query(
+        `UPDATE usuarios
+         SET senha_hash = $1, senha_redefinicao_obrigatoria = FALSE
+         WHERE id = $2`,
+        [novaSenhaHash, req.session.usuarioId]
+      );
+
+      if (atualizacao.rowCount === 0) {
+        res.status(404).json({ erro: "Conta não encontrada." });
+        return;
+      }
+
+      res.json({
+        mensagem: "Senha atualizada com sucesso.",
+        senhaRedefinicaoObrigatoria: false,
+      });
+    } catch (erro) {
+      console.error("Erro ao atualizar a senha:", erro);
+      res.status(500).json({ erro: "Não foi possível atualizar a senha." });
     }
   },
 

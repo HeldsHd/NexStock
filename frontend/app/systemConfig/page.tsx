@@ -9,6 +9,7 @@ import { CategoriesSettings } from "@/components/config/categories-settings";
 import { useUserSettings } from "@/components/config/user-settings-provider";
 import { defaultUserSettings } from "@/components/config/user-settings";
 import {
+  changeCurrentPassword,
   getCurrentAccount,
   notifyAccountUpdated,
   updateCurrentAccount,
@@ -25,7 +26,12 @@ import styles from "./page.module.css";
 
 function SettingsForm() {
   const { settings, updateSettings, saveSettings, loadError } = useUserSettings();
-  const [profile, setProfile] = useState({ nome: "", email: "", avatarUrl: null as string | null });
+  const [profile, setProfile] = useState({
+    nome: "",
+    email: "",
+    avatarUrl: null as string | null,
+    senhaRedefinicaoObrigatoria: false,
+  });
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -55,7 +61,7 @@ function SettingsForm() {
     async function loadProfile() {
       try {
         const account = await getCurrentAccount(controller.signal);
-        setProfile({ nome: account.nome, email: account.email, avatarUrl: account.avatarUrl });
+        setProfile(account);
       } catch (cause) {
         if (!controller.signal.aborted) {
           setProfileError(cause instanceof Error
@@ -111,7 +117,7 @@ function SettingsForm() {
     setFeedback("");
     try {
       const account = await updateCurrentAccount(profile.nome, profile.email, avatarDraft);
-      setProfile({ nome: account.nome, email: account.email, avatarUrl: account.avatarUrl });
+      setProfile(account);
       setAvatarDraft(undefined);
       notifyAccountUpdated(account);
 
@@ -136,9 +142,11 @@ function SettingsForm() {
   }
 
   return (
+    <>
     <form className={styles.form} onSubmit={handleSubmit} onChange={() => setFeedback("")}>
       <nav className={styles.sectionNav} aria-label="Atalhos das configurações">
         <a href="#profile-settings"><Icon name="user" />Perfil</a>
+        <a href="#password-settings"><Icon name="settings" />Senha</a>
         <a href="#appearance-settings"><Icon name="sun" />Aparência</a>
         <a href="#accessibility-settings"><Icon name="settings" />Acessibilidade</a>
         <a href="#categories-settings"><Icon name="box" />Categorias</a>
@@ -366,6 +374,127 @@ function SettingsForm() {
         </div>
       </footer>
     </form>
+    <PasswordSettings
+      required={profile.senhaRedefinicaoObrigatoria}
+      onPasswordChanged={() => setProfile((current) => ({
+        ...current,
+        senhaRedefinicaoObrigatoria: false,
+      }))}
+    />
+    </>
+  );
+}
+
+function PasswordSettings({
+  required,
+  onPasswordChanged,
+}: {
+  required: boolean;
+  onPasswordChanged: () => void;
+}) {
+  const [senhaAtual, setSenhaAtual] = useState("");
+  const [novaSenha, setNovaSenha] = useState("");
+  const [confirmacao, setConfirmacao] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState("");
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (saving) return;
+
+    if (novaSenha.length < 12) {
+      setFeedback("A nova senha deve ter pelo menos 12 caracteres.");
+      return;
+    }
+
+    if (novaSenha !== confirmacao) {
+      setFeedback("A confirmação da nova senha não confere.");
+      return;
+    }
+
+    setSaving(true);
+    setFeedback("");
+    try {
+      await changeCurrentPassword(senhaAtual, novaSenha);
+      setSenhaAtual("");
+      setNovaSenha("");
+      setConfirmacao("");
+      onPasswordChanged();
+      setFeedback("Senha atualizada com sucesso.");
+    } catch (cause) {
+      setFeedback(cause instanceof Error
+        ? cause.message
+        : "Não foi possível atualizar a senha.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <section
+      id="password-settings"
+      className={`detail-card ${styles.card} ${styles.passwordCard}`}
+      aria-labelledby="password-title"
+    >
+      <div className={styles.cardHeading}>
+        <span className={styles.cardIcon}><Icon name="settings" /></span>
+        <div>
+          <h2 id="password-title">Alterar senha</h2>
+          <p>Confirme sua senha atual e escolha uma nova senha.</p>
+        </div>
+      </div>
+      {required && (
+        <p className={styles.securityNotice} role="alert">
+          Por segurança, atualize sua senha para voltar a acessar os recursos do sistema.
+        </p>
+      )}
+      <form className={styles.passwordForm} onSubmit={handleSubmit} onChange={() => setFeedback("")}>
+        <label className={styles.field}>
+          <span>Senha atual</span>
+          <input
+            type="password"
+            name="currentPassword"
+            autoComplete="current-password"
+            value={senhaAtual}
+            onChange={(event) => setSenhaAtual(event.target.value)}
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Nova senha</span>
+          <input
+            type="password"
+            name="newPassword"
+            autoComplete="new-password"
+            minLength={12}
+            value={novaSenha}
+            onChange={(event) => setNovaSenha(event.target.value)}
+            required
+          />
+        </label>
+        <label className={styles.field}>
+          <span>Confirmar nova senha</span>
+          <input
+            type="password"
+            name="confirmPassword"
+            autoComplete="new-password"
+            minLength={12}
+            value={confirmacao}
+            onChange={(event) => setConfirmacao(event.target.value)}
+            required
+          />
+        </label>
+        {feedback && (
+          <p className={styles.passwordFeedback} role="status" aria-live="polite">
+            {feedback}
+          </p>
+        )}
+        <Button type="submit" disabled={saving}>
+          <Icon name="check" />
+          {saving ? "Atualizando..." : "Atualizar senha"}
+        </Button>
+      </form>
+    </section>
   );
 }
 

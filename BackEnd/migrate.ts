@@ -59,6 +59,12 @@ async function migrate() {
     );
     await db.query(userProfileImagesMigration);
 
+    const passwordResetMigration = await readFile(
+      resolve(process.cwd(), "migrations", "009_required_password_reset.sql"),
+      "utf8"
+    );
+    await db.query(passwordResetMigration);
+
     console.log("Migrações aplicadas com sucesso.");
   } catch (error) {
     console.error("Erro ao aplicar as migrações:", error);

@@ -8,7 +8,8 @@ export async function proxy(request: NextRequest) {
   const cookie = request.headers.get("cookie");
   const publicAuthPage =
     request.nextUrl.pathname === "/" ||
-    request.nextUrl.pathname === "/cadastro";
+    request.nextUrl.pathname === "/cadastro" ||
+    request.nextUrl.pathname === "/redefinir-senha";
 
   if (!publicAuthPage && !cookie) {
     return NextResponse.redirect(new URL("/", request.url));
@@ -27,6 +28,21 @@ export async function proxy(request: NextRequest) {
     if (!publicAuthPage && !response.ok) {
       return NextResponse.redirect(new URL("/", request.url));
     }
+
+    if (!publicAuthPage && request.nextUrl.pathname !== "/systemConfig") {
+      const result: unknown = await response.json().catch(() => null);
+      if (
+        result &&
+        typeof result === "object" &&
+        "usuario" in result &&
+        result.usuario &&
+        typeof result.usuario === "object" &&
+        "senhaRedefinicaoObrigatoria" in result.usuario &&
+        result.usuario.senhaRedefinicaoObrigatoria === true
+      ) {
+        return NextResponse.redirect(new URL("/systemConfig#password-settings", request.url));
+      }
+    }
   } catch {
     if (!publicAuthPage) {
       return NextResponse.redirect(new URL("/", request.url));
@@ -40,6 +56,7 @@ export const config = {
   matcher: [
     "/",
     "/cadastro",
+    "/redefinir-senha",
     "/home/:path*",
     "/Stock/:path*",
     "/movement/:path*",

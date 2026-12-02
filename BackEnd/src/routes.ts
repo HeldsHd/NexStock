@@ -13,9 +13,12 @@ const routes = Router();
 // Autenticação
 routes.post("/cadastro", authController.register);
 routes.post("/login", authController.login);
+routes.post("/senha/recuperar", authController.requestPasswordReset);
+routes.post("/senha/redefinir-teste", authController.resetTestPassword);
 routes.get("/me", authentication, authController.me);
 routes.get("/me/avatar", authentication, authController.getProfileImage);
 routes.put("/me", authentication, authController.updateProfile);
+routes.post("/me/senha", authentication, authController.updatePassword);
 routes.post("/logout", authentication, authController.logout);
 
 // Categorias

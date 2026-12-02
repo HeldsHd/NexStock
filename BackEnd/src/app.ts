@@ -16,6 +16,7 @@ declare module "express-session" {
 }
 
 const app = express();
+const frontendUrl = process.env.FRONTEND_URL ?? "http://localhost:3000";
 
 const sessionSecret = process.env.SESSION_SECRET;
 
@@ -30,7 +31,7 @@ const PgStore = connectPgSimple(session);
 // Permitir comunicação com o frontend
 app.use(
   cors({
-    origin: "http://localhost:3000",
+    origin: frontendUrl,
     credentials: true,
   })
 );
