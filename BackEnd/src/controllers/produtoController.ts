@@ -1,34 +1,8 @@
 
 import type { Request, Response } from "express";
 import { db } from "../db.js";
+import { parseImageDataUrl } from "../utils/image.js";
 import { productJson } from "../utils/productJson.js";
-
-type ParsedProductImage = {
-  data: Buffer;
-  mimeType: string;
-};
-
-const maximumImageSize = 3 * 1024 * 1024;
-
-function parseProductImage(value: unknown): ParsedProductImage | null | false {
-  if (value === undefined || value === null || value === "") return null;
-  if (typeof value !== "string") return false;
-
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
-  if (!match) return false;
-
-  const data = Buffer.from(match[2], "base64");
-  if (data.length === 0 || data.length > maximumImageSize || data.toString("base64") !== match[2]) {
-    return false;
-  }
-
-  const hasValidSignature =
-    (match[1] === "image/png" && data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))) ||
-    (match[1] === "image/jpeg" && data.length >= 3 && data[0] === 255 && data[1] === 216 && data[2] === 255) ||
-    (match[1] === "image/webp" && data.subarray(0, 4).toString() === "RIFF" && data.subarray(8, 12).toString() === "WEBP");
-
-  return hasValidSignature ? { data, mimeType: match[1] } : false;
-}
 
 function parseProductImageUrl(value: unknown): string | null | false {
   if (value === undefined || value === null || value === "") return null;
@@ -95,7 +69,7 @@ const produtoController = {
   async create(req: Request, res: Response) {
     try {
       const { nome, codigo, preco_centavos, quantidade, quantidade_minima, categoria, fornecedor, imagem, imagem_url } = req.body;
-      const productImage = parseProductImage(imagem);
+      const productImage = parseImageDataUrl(imagem);
       const productImageUrl = parseProductImageUrl(imagem_url);
 
       if (productImage === false || productImageUrl === false || (productImage && productImageUrl)) {
@@ -205,7 +179,7 @@ const produtoController = {
   async update(req: Request, res: Response) {
     try {
       const { nome, codigo, preco_centavos, categoria, quantidade_minima, fornecedor, imagem, imagem_url } = req.body;
-      const productImage = parseProductImage(imagem);
+      const productImage = parseImageDataUrl(imagem);
       const productImageUrl = parseProductImageUrl(imagem_url);
 
       if (productImage === false || productImageUrl === false || (productImage && productImageUrl)) {

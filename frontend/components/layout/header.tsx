@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import Image from "next/image";
 import { useInventory } from "@/components/home/inventory-provider";
 import { Icon } from "@/components/ui/icon";
 import { Logo } from "@/components/layout/logo";
@@ -16,17 +17,22 @@ import { apiBaseUrl } from "@/lib/products";
 export function Header() {
   const router = useRouter();
   const { products, summary, loading, error } = useInventory();
-  const [accountName, setAccountName] = useState("");
+  const [account, setAccount] = useState<AccountProfile | null>(null);
   const [accountError, setAccountError] = useState("");
   const [logoutError, setLogoutError] = useState("");
   const [loggingOut, setLoggingOut] = useState(false);
   const [query, setQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const searchId = useId();
   const notificationsId = useId();
+  const profileMenuId = useId();
+  const accountInitial = account?.email.trim().charAt(0).toLocaleUpperCase("pt-BR") ||
+    account?.nome.trim().charAt(0).toLocaleUpperCase("pt-BR") ||
+    "?";
   const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
   const results = products.filter((product) => `${product.name} ${product.sku}`.toLocaleLowerCase("pt-BR").includes(normalizedQuery));
 
@@ -51,6 +57,7 @@ export function Header() {
         throw new Error(message);
       }
 
+      setProfileOpen(false);
       router.replace("/");
       router.refresh();
     } catch (cause) {
@@ -68,7 +75,7 @@ export function Header() {
     async function loadAccount() {
       try {
         const account = await getCurrentAccount(controller.signal);
-        setAccountName(account.nome);
+        setAccount(account);
       } catch (cause) {
         if (!controller.signal.aborted) {
           setAccountError(cause instanceof Error
@@ -80,7 +87,7 @@ export function Header() {
 
     function handleAccountUpdated(event: Event) {
       const account = (event as CustomEvent<AccountProfile>).detail;
-      setAccountName(account.nome);
+      setAccount(account);
       setAccountError("");
     }
 
@@ -101,6 +108,7 @@ export function Header() {
       if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
         setSearchOpen(false);
         setNotificationsOpen(false);
+        setProfileOpen(false);
       }
     }
 
@@ -111,7 +119,13 @@ export function Header() {
   function openSearch() {
     setSearchOpen(true);
     setNotificationsOpen(false);
+    setProfileOpen(false);
     searchRef.current?.focus();
+  }
+
+  function openRestockSummary() {
+    setNotificationsOpen(false);
+    router.push("/replacement");
   }
 
   return (
@@ -119,6 +133,7 @@ export function Header() {
       if (event.key === "Escape") {
         setSearchOpen(false);
         setNotificationsOpen(false);
+        setProfileOpen(false);
       }
     }}>
       <Logo />
@@ -152,40 +167,100 @@ export function Header() {
         )}
       </div>
       <div className="header-actions">
-        <span
-          className="header-account"
-          title={logoutError || accountError || accountName}
-          aria-live="polite"
-        >
-          {logoutError
-            ? "Falha ao sair"
-            : accountName
-            ? `Loja de ${accountName}`
-            : accountError
-              ? "Loja indisponível"
-              : "Carregando loja..."}
-        </span>
-        <button
-          className="header-logout"
-          type="button"
-          onClick={handleLogout}
-          disabled={loggingOut}
-        >
-          {loggingOut ? "Saindo..." : "Sair"}
-        </button>
+        <div className="header-profile">
+          <button
+            className="header-profile-trigger"
+            type="button"
+            aria-label="Abrir menu da conta"
+            aria-haspopup="menu"
+            aria-expanded={profileOpen}
+            aria-controls={profileMenuId}
+            title={accountError || undefined}
+            onClick={() => {
+              setProfileOpen((open) => !open);
+              setSearchOpen(false);
+              setNotificationsOpen(false);
+            }}
+          >
+            <span className="header-profile-avatar" aria-hidden="true">
+              {account?.avatarUrl ? (
+                <Image src={account.avatarUrl} alt="" fill sizes="36px" unoptimized crossOrigin="use-credentials" />
+              ) : accountInitial}
+            </span>
+            <span className="header-profile-name">
+              {account?.nome ?? (accountError ? "Conta indisponível" : "Carregando...")}
+            </span>
+            <Icon className="header-profile-chevron" name="chevron-down" />
+          </button>
+          {profileOpen && (
+            <div className="header-profile-menu" id={profileMenuId} role="menu" aria-label="Conta">
+              <div className="header-profile-menu-heading">
+                <span className="header-profile-avatar" aria-hidden="true">
+                  {account?.avatarUrl ? (
+                    <Image src={account.avatarUrl} alt="" fill sizes="40px" unoptimized crossOrigin="use-credentials" />
+                  ) : accountInitial}
+                </span>
+                <div>
+                  <strong>{account?.nome ?? "Conta NexStock"}</strong>
+                  <span>{accountError || "Gerencie sua sessão"}</span>
+                </div>
+              </div>
+              <div className="header-profile-menu-divider" />
+              <button
+                className="header-logout"
+                type="button"
+                role="menuitem"
+                onClick={handleLogout}
+                disabled={loggingOut}
+              >
+                <Icon name="log-out" />
+                <span>{loggingOut ? "Saindo..." : "Sair"}</span>
+              </button>
+              {logoutError && <p className="header-profile-error" role="alert">{logoutError}</p>}
+            </div>
+          )}
+        </div>
         <button className="icon-button mobile-search-toggle" type="button" aria-label="Abrir busca" aria-expanded={searchOpen} aria-controls={searchId} onClick={openSearch}>
           <Icon name="search" />
         </button>
         <div className="notifications">
-          <button className="icon-button notification-button" type="button" aria-label="Notificações de estoque" aria-expanded={notificationsOpen} aria-controls={notificationsId} onClick={() => { setNotificationsOpen((open) => !open); setSearchOpen(false); }}>
+          <button className="icon-button notification-button" type="button" aria-label="Notificações de estoque" aria-expanded={notificationsOpen} aria-controls={notificationsId} onClick={() => { setNotificationsOpen((open) => !open); setSearchOpen(false); setProfileOpen(false); }}>
             <Icon name="bell" />
             <span className="notification-dot" />
           </button>
           {notificationsOpen && (
-            <section id={notificationsId} className="header-popover notification-popover" aria-label="Notificações">
-              <h2>Atenção à reposição</h2>
-              <p>{loading || error ? "Dados de estoque indisponíveis." : `${summary.lowStock} produtos com estoque baixo e ${summary.outOfStock} esgotados.`}</p>
-              <a href="#reposicao" onClick={() => setNotificationsOpen(false)}>Ver resumo de reposição</a>
+            <section id={notificationsId} className="header-popover notification-popover" aria-labelledby={`${notificationsId}-title`}>
+              <div className="notification-popover-heading">
+                <span className="notification-popover-icon"><Icon name="bell" /></span>
+                <div>
+                  <h2 id={`${notificationsId}-title`}>Atenção à reposição</h2>
+                  <p>Resumo dos produtos que precisam de atenção.</p>
+                </div>
+              </div>
+              {loading || error ? (
+                <p className="notification-popover-status" role="status">
+                  {loading ? "Carregando os dados do estoque..." : "Não foi possível carregar o resumo do estoque."}
+                </p>
+              ) : (
+                <div className="notification-counts" aria-label="Resumo dos níveis do estoque">
+                  <div className="notification-count notification-count--low" data-empty={summary.lowStock === 0}>
+                    <strong>{summary.lowStock}</strong>
+                    <span>Estoque baixo</span>
+                  </div>
+                  <div className="notification-count notification-count--out" data-empty={summary.outOfStock === 0}>
+                    <strong>{summary.outOfStock}</strong>
+                    <span>Esgotados</span>
+                  </div>
+                </div>
+              )}
+              <button
+                className="notification-action"
+                type="button"
+                onClick={openRestockSummary}
+              >
+                Ver produtos para repor
+                <Icon name="arrow-right" />
+              </button>
             </section>
           )}
         </div>

@@ -158,8 +158,55 @@
   color: var(--color-text);
 }
 
+.card {
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  scroll-margin-top: calc(var(--header-height) + var(--space-4));
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--color-surface-raised) 35%, var(--color-surface)), var(--color-surface) 58%);
+  box-shadow: 0 14px 34px #0206111f;
+}
+
+.heading {
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.heading h2 {
+  font-size: var(--text-lg);
+  letter-spacing: -0.02em;
+}
+
+.icon {
+  flex-basis: 46px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid color-mix(in srgb, var(--color-primary) 25%, var(--color-border));
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+}
+
+.field input,
+.editRow input {
+  border-radius: var(--radius-md);
+}
+
+.list li {
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-background) 55%, var(--color-surface));
+}
+
 @media (min-width: 640px) {
   .card {
     padding: var(--space-6);
+  }
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: var(--space-7);
   }
 }

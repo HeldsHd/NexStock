@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
+import { useEffect, useId, useState, type ChangeEvent, type FormEvent } from "react";
 import { InventoryProvider } from "@/components/home/inventory-provider";
 import { Header } from "@/components/layout/header";
 import { Navigation } from "@/components/layout/navigation";
@@ -14,15 +15,39 @@ import {
 } from "@/lib/account";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
+import {
+  acceptedProductImageTypes,
+  maximumProductImageSize,
+  readProductImageAsDataUrl,
+} from "@/lib/product-image";
+import { apiBaseUrl } from "@/lib/products";
 import styles from "./page.module.css";
 
 function SettingsForm() {
   const { settings, updateSettings, saveSettings, loadError } = useUserSettings();
-  const [profile, setProfile] = useState({ nome: "", email: "" });
+  const [profile, setProfile] = useState({ nome: "", email: "", avatarUrl: null as string | null });
   const [profileLoading, setProfileLoading] = useState(true);
   const [profileError, setProfileError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [readingPhoto, setReadingPhoto] = useState(false);
+  const [avatarDraft, setAvatarDraft] = useState<string | null | undefined>(undefined);
+  const [avatarError, setAvatarError] = useState("");
   const [feedback, setFeedback] = useState("");
+  const photoInputId = useId();
+  const previewAvatar = avatarDraft === undefined ? profile.avatarUrl : avatarDraft;
+  const accountInitial = profile.email.trim().charAt(0).toLocaleUpperCase("pt-BR") ||
+    profile.nome.trim().charAt(0).toLocaleUpperCase("pt-BR") ||
+    "?";
+  const themeLabel = settings.theme === "light"
+    ? "Claro"
+    : settings.theme === "dark"
+      ? "Escuro"
+      : "Sistema";
+  const accentLabel = settings.accent === "orange"
+    ? "Laranja"
+    : settings.accent === "blue"
+      ? "Azul"
+      : "Violeta";
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,7 +55,7 @@ function SettingsForm() {
     async function loadProfile() {
       try {
         const account = await getCurrentAccount(controller.signal);
-        setProfile({ nome: account.nome, email: account.email });
+        setProfile({ nome: account.nome, email: account.email, avatarUrl: account.avatarUrl });
       } catch (cause) {
         if (!controller.signal.aborted) {
           setProfileError(cause instanceof Error
@@ -46,22 +71,55 @@ function SettingsForm() {
     return () => controller.abort();
   }, []);
 
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    setAvatarError("");
+    if (!acceptedProductImageTypes.includes(file.type)) {
+      setAvatarError("Escolha uma imagem JPG, PNG ou WebP.");
+      input.value = "";
+      return;
+    }
+
+    if (file.size > maximumProductImageSize) {
+      setAvatarError("A imagem deve ter no máximo 3 MB.");
+      input.value = "";
+      return;
+    }
+
+    setReadingPhoto(true);
+    try {
+      setAvatarDraft(await readProductImageAsDataUrl(file));
+      setFeedback("");
+    } catch (cause) {
+      setAvatarError(cause instanceof Error
+        ? cause.message
+        : "Não foi possível ler a foto escolhida.");
+    } finally {
+      setReadingPhoto(false);
+      input.value = "";
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (saving || profileLoading || profileError) return;
+    if (saving || readingPhoto || profileLoading || profileError) return;
 
     setSaving(true);
     setFeedback("");
     try {
-      const account = await updateCurrentAccount(profile.nome, profile.email);
-      setProfile({ nome: account.nome, email: account.email });
+      const account = await updateCurrentAccount(profile.nome, profile.email, avatarDraft);
+      setProfile({ nome: account.nome, email: account.email, avatarUrl: account.avatarUrl });
+      setAvatarDraft(undefined);
       notifyAccountUpdated(account);
 
       try {
         saveSettings();
-        setFeedback("Perfil atualizado no backend e preferências salvas neste navegador.");
+        setFeedback("Perfil, foto e preferências foram salvos.");
       } catch {
-        setFeedback("Perfil atualizado no backend, mas não foi possível salvar as preferências neste navegador.");
+        setFeedback("Perfil e foto salvos; não foi possível salvar as preferências neste navegador.");
       }
     } catch (cause) {
       setFeedback(cause instanceof Error
@@ -79,13 +137,75 @@ function SettingsForm() {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} onChange={() => setFeedback("")}>
+      <nav className={styles.sectionNav} aria-label="Atalhos das configurações">
+        <a href="#profile-settings"><Icon name="user" />Perfil</a>
+        <a href="#appearance-settings"><Icon name="sun" />Aparência</a>
+        <a href="#accessibility-settings"><Icon name="settings" />Acessibilidade</a>
+        <a href="#categories-settings"><Icon name="box" />Categorias</a>
+      </nav>
       <div className={styles.grid}>
-        <section className={`detail-card ${styles.card}`} aria-labelledby="profile-title">
+        <section id="profile-settings" className={`detail-card ${styles.card}`} aria-labelledby="profile-title">
           <div className={styles.cardHeading}>
             <span className={styles.cardIcon}><Icon name="user" /></span>
             <div>
               <h2 id="profile-title">Perfil do usuário</h2>
-              <p>Atualize os dados da sua conta.</p>
+              <p>Seus dados de acesso e identificação.</p>
+            </div>
+          </div>
+          <div className={styles.profilePhotoEditor}>
+            <div className={styles.profileAvatar} aria-hidden="true">
+              {previewAvatar ? (
+                <Image
+                  src={previewAvatar}
+                  alt=""
+                  fill
+                  sizes="104px"
+                  unoptimized
+                  crossOrigin={previewAvatar.startsWith(`${apiBaseUrl}/me/avatar`) ? "use-credentials" : undefined}
+                />
+              ) : (
+                <span>{accountInitial}</span>
+              )}
+            </div>
+            <div className={styles.profilePhotoDetails}>
+              <strong>Foto de perfil</strong>
+              <p>Personalize sua conta. A foto também aparece no menu do usuário.</p>
+              <div className={styles.photoActions}>
+                <input
+                  className={styles.photoFileInput}
+                  id={photoInputId}
+                  type="file"
+                  accept={acceptedProductImageTypes.join(",")}
+                  aria-label="Escolher foto de perfil"
+                  onChange={(event) => void handlePhotoChange(event)}
+                  disabled={saving || readingPhoto || profileLoading || Boolean(profileError)}
+                />
+                <label
+                  className={styles.photoButton}
+                  htmlFor={photoInputId}
+                  data-disabled={saving || readingPhoto || profileLoading || Boolean(profileError)}
+                >
+                  <Icon name="image" />
+                  {readingPhoto ? "Lendo foto..." : "Alterar foto"}
+                </label>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => {
+                    setAvatarDraft(null);
+                    setAvatarError("");
+                    setFeedback("");
+                  }}
+                  disabled={!previewAvatar || saving || readingPhoto}
+                >
+                  Remover foto
+                </Button>
+              </div>
+              <small>JPG, PNG ou WebP · Até 3 MB</small>
+              {avatarDraft !== undefined && (
+                <span className={styles.pendingPhoto}>A alteração será aplicada ao salvar.</span>
+              )}
+              {avatarError && <p className={styles.photoError} role="alert">{avatarError}</p>}
             </div>
           </div>
           <label className={styles.field}>
@@ -121,7 +241,7 @@ function SettingsForm() {
           {profileError && <p className={styles.feedback} role="alert">{profileError}</p>}
         </section>
 
-        <section className={`detail-card ${styles.card} ${styles.appearanceCard}`} aria-labelledby="appearance-title">
+        <section id="appearance-settings" className={`detail-card ${styles.card} ${styles.appearanceCard}`} aria-labelledby="appearance-title">
           <div className={styles.cardHeading}>
             <span className={styles.cardIcon}><Icon name="sun" /></span>
             <div>
@@ -134,10 +254,10 @@ function SettingsForm() {
             <legend>Tema</legend>
             <div className={styles.themeOptions}>
               {([
-                { value: "light", label: "Claro", icon: "sun" },
-                { value: "dark", label: "Escuro", icon: "moon" },
-                { value: "system", label: "Sistema", icon: "monitor" },
-              ] as const).map(({ value, label, icon }) => (
+                { value: "light", label: "Claro" },
+                { value: "dark", label: "Escuro" },
+                { value: "system", label: "Sistema" },
+              ] as const).map(({ value, label }) => (
                 <label key={value} className={styles.themeOption} data-selected={settings.theme === value}>
                   <input
                     type="radio"
@@ -146,8 +266,15 @@ function SettingsForm() {
                     checked={settings.theme === value}
                     onChange={() => updateSettings({ ...settings, theme: value })}
                   />
-                  <Icon name={icon} />
-                  <span>{label}</span>
+                  <span className={styles.themePreview} data-theme={value} data-accent={settings.accent} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </span>
+                  <span className={styles.optionLabel}>
+                    {label}
+                    {settings.theme === value && <Icon name="check" />}
+                  </span>
                 </label>
               ))}
             </div>
@@ -170,14 +297,40 @@ function SettingsForm() {
                     onChange={() => updateSettings({ ...settings, accent: value })}
                   />
                   <span className={styles.swatch} />
-                  <span>{label}</span>
+                  <span className={styles.optionLabel}>
+                    {label}
+                    {settings.accent === value && <Icon name="check" />}
+                  </span>
                 </label>
               ))}
             </div>
           </fieldset>
+          <div
+            className={styles.appearancePreview}
+            data-theme={settings.theme}
+            data-accent={settings.accent}
+            role="img"
+            aria-label={`Prévia do tema ${themeLabel} com destaque ${accentLabel}`}
+          >
+            <div className={styles.previewHeading}>
+              <span><i /></span>
+              <div>
+                <strong>Prévia do painel</strong>
+                <small>{themeLabel} · Destaque {accentLabel}</small>
+              </div>
+              <Icon name="check" />
+            </div>
+            <div className={styles.previewWindow}>
+              <span className={styles.previewSidebar} />
+              <div className={styles.previewContent}>
+                <span className={styles.previewTitle} />
+                <div><i /><i /><i /></div>
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section className={`detail-card ${styles.card} ${styles.accessibilityCard}`} aria-labelledby="accessibility-title">
+        <section id="accessibility-settings" className={`detail-card ${styles.card} ${styles.accessibilityCard}`} aria-labelledby="accessibility-title">
           <div className={styles.cardHeading}>
             <span className={styles.cardIcon}><Icon name="settings" /></span>
             <div>
@@ -202,13 +355,13 @@ function SettingsForm() {
 
       <footer className={styles.actions}>
         <p className={styles.feedback} role="status" aria-live="polite">
-          {feedback || profileError || loadError || "Os dados do perfil serão salvos na sua conta."}
+          {feedback || profileError || loadError || "As alterações do perfil serão salvas na sua conta."}
         </p>
         <div className={styles.buttons}>
           <Button variant="secondary" type="button" onClick={restoreDefaults}>Restaurar padrões</Button>
-          <Button type="submit" disabled={saving || profileLoading || Boolean(profileError)}>
+          <Button type="submit" disabled={saving || readingPhoto || profileLoading || Boolean(profileError)}>
             <Icon name="check" />
-            {saving ? "Salvando..." : "Salvar alterações"}
+            {saving ? "Salvando..." : readingPhoto ? "Lendo foto..." : "Salvar alterações"}
           </Button>
         </div>
       </footer>
@@ -225,10 +378,18 @@ export default function SystemConfigPage() {
         <Navigation />
         <main id="conteudo" className="app-main" tabIndex={-1}>
           <div className="dashboard-content">
-            <header className="page-heading">
-              <div>
+            <header className={styles.hero}>
+              <div className={styles.heroCopy}>
+                <p className={styles.eyebrow}>PAINEL DA LOJA</p>
                 <h1>Configurações</h1>
-                <p>Gerencie seu perfil, a aparência e as categorias do NexStock.</p>
+                <p>Deixe o NexStock com a sua cara e organize sua operação.</p>
+              </div>
+              <div className={styles.heroBadge}>
+                <span><Icon name="settings" /></span>
+                <div>
+                  <strong>Seu espaço</strong>
+                  <small>Preferências da conta</small>
+                </div>
               </div>
             </header>
             <SettingsForm />
