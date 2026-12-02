@@ -12,6 +12,7 @@ type ProductsTableProps = {
   products: CatalogProduct[];
   loading: boolean;
   hasFilters: boolean;
+  focusedProductId: number | null;
   onClearFilters: () => void;
   onAction: (product: CatalogProduct, mode: "edit" | "delete" | "restock" | "withdraw", trigger: HTMLButtonElement) => void;
 };
@@ -28,8 +29,8 @@ function formatDateTime(value: string | null) {
   }).format(date);
 }
 
-export function ProductsTable({ products, loading, hasFilters, onClearFilters, onAction }: ProductsTableProps) {
-  const [expandedProductId, setExpandedProductId] = useState<number | null>(null);
+export function ProductsTable({ products, loading, hasFilters, focusedProductId, onClearFilters, onAction }: ProductsTableProps) {
+  const [expandedProductId, setExpandedProductId] = useState<number | null>(focusedProductId);
 
   function getStockStatus(product: CatalogProduct) {
     if (product.quantity === 0) {

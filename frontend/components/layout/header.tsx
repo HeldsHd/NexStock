@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useInventory } from "@/components/home/inventory-provider";
@@ -154,8 +155,10 @@ export function Header() {
               <ul>
                 {results.slice(0, 5).map((product) => (
                   <li key={product.sku}>
-                    <div><strong>{product.name}</strong><span>{product.sku}</span></div>
-                    <span>{product.quantity} em estoque</span>
+                    <Link href={`/Stock?product=${product.id}`}>
+                      <div><strong>{product.name}</strong><span>{product.sku}</span></div>
+                      <span>{product.quantity} em estoque</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
