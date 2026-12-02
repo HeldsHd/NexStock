@@ -211,7 +211,7 @@ Execute:
 npm run seed --prefix BackEnd
 ```
 
-Informe nome, e-mail e uma senha com pelo menos 12 caracteres. A senha é armazenada como hash, não em texto simples. Em seguida, use esse e-mail e senha na tela de login.
+Informe nome, e-mail e uma senha com pelo menos 6 caracteres. A senha é armazenada como hash, não em texto simples. Em seguida, use esse e-mail e senha na tela de login.
 
 ### 6. Iniciar a aplicação
 

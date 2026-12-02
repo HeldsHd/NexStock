@@ -31,10 +31,10 @@ const authController = {
         nome.trim().length > 120 ||
         !email.trim() ||
         email.trim().length > 160 ||
-        senha.length < 12
+        senha.length < 6
       ) {
         res.status(400).json({
-          erro: "Informe nome, e-mail válido e uma senha com pelo menos 12 caracteres.",
+          erro: "Informe nome, e-mail válido e uma senha com pelo menos 6 caracteres.",
         });
         return;
       }
@@ -114,10 +114,10 @@ const authController = {
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       typeof novaSenha !== "string" ||
-      novaSenha.length < 12
+      novaSenha.length < 6
     ) {
       res.status(400).json({
-        erro: "Informe um e-mail válido e uma nova senha com pelo menos 12 caracteres.",
+        erro: "Informe um e-mail válido e uma nova senha com pelo menos 6 caracteres.",
       });
       return;
     }
@@ -403,10 +403,10 @@ const authController = {
       typeof senhaAtual !== "string" ||
       typeof novaSenha !== "string" ||
       !senhaAtual ||
-      novaSenha.length < 12
+      novaSenha.length < 6
     ) {
       res.status(400).json({
-        erro: "Informe a senha atual e uma nova senha com pelo menos 12 caracteres.",
+        erro: "Informe a senha atual e uma nova senha com pelo menos 6 caracteres.",
       });
       return;
     }

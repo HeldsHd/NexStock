@@ -402,8 +402,8 @@ function PasswordSettings({
     event.preventDefault();
     if (saving) return;
 
-    if (novaSenha.length < 12) {
-      setFeedback("A nova senha deve ter pelo menos 12 caracteres.");
+    if (novaSenha.length < 6) {
+      setFeedback("A nova senha deve ter pelo menos 6 caracteres.");
       return;
     }
 
@@ -466,7 +466,7 @@ function PasswordSettings({
             type="password"
             name="newPassword"
             autoComplete="new-password"
-            minLength={12}
+            minLength={6}
             value={novaSenha}
             onChange={(event) => setNovaSenha(event.target.value)}
             required
@@ -478,7 +478,7 @@ function PasswordSettings({
             type="password"
             name="confirmPassword"
             autoComplete="new-password"
-            minLength={12}
+            minLength={6}
             value={confirmacao}
             onChange={(event) => setConfirmacao(event.target.value)}
             required

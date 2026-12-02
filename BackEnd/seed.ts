@@ -14,9 +14,9 @@ async function seed() {
   try {
     const nome = (await rl.question("Nome: ")).trim();
     const email = (await rl.question("E-mail: ")).trim().toLowerCase();
-    const senha = await rl.question("Senha (mínimo 12 caracteres): ");
+    const senha = await rl.question("Senha (mínimo 6 caracteres): ");
 
-    if (!nome || !email || senha.length < 12) {
+    if (!nome || !email || senha.length < 6) {
       throw new Error("Dados inválidos ou senha muito curta.");
     }
 

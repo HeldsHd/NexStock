@@ -36,8 +36,8 @@ export function RegisterForm() {
       setFeedback("Preencha todos os campos.");
       return;
     }
-    if (senha.length < 12) {
-      setFeedback("A senha deve ter pelo menos 12 caracteres.");
+    if (senha.length < 6) {
+      setFeedback("A senha deve ter pelo menos 6 caracteres.");
       return;
     }
     if (senha !== confirmarSenha) {
@@ -123,9 +123,9 @@ export function RegisterForm() {
             name="password"
             label="Senha"
             type={passwordVisible ? "text" : "password"}
-            placeholder="Mínimo de 12 caracteres"
+            placeholder="Mínimo de 6 caracteres"
             autoComplete="new-password"
-            minLength={12}
+            minLength={6}
             required
             trailing={
               <button
@@ -147,7 +147,7 @@ export function RegisterForm() {
             type={passwordVisible ? "text" : "password"}
             placeholder="Repita sua senha"
             autoComplete="new-password"
-            minLength={12}
+            minLength={6}
             required
           />
         </div>

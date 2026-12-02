@@ -48,7 +48,7 @@ export function ResetPasswordForm() {
         <p className={styles.eyebrow}>Recuperação de acesso</p>
         <h1 className={styles.title} id="password-title">Redefinir senha</h1>
         <p className={styles.description}>
-          Escolha uma nova senha com pelo menos 12 caracteres.
+          Escolha uma nova senha com pelo menos 6 caracteres.
         </p>
       </header>
 
@@ -77,7 +77,7 @@ export function ResetPasswordForm() {
               label="Nova senha"
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={6}
               value={novaSenha}
               onChange={(event) => setNovaSenha(event.target.value)}
               required
@@ -88,7 +88,7 @@ export function ResetPasswordForm() {
               label="Confirmar nova senha"
               type="password"
               autoComplete="new-password"
-              minLength={12}
+              minLength={6}
               value={confirmacao}
               onChange={(event) => setConfirmacao(event.target.value)}
               required
