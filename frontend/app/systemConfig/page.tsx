@@ -14,6 +14,7 @@ import {
   notifyAccountUpdated,
   updateCurrentAccount,
 } from "@/lib/account";
+import { isValidPassword, sanitizePassword } from "@/lib/password";
 import { Icon } from "@/components/ui/icon";
 import { Button } from "@/components/ui/button";
 import {
@@ -407,6 +408,11 @@ function PasswordSettings({
       return;
     }
 
+    if (!isValidPassword(novaSenha)) {
+      setFeedback("Use apenas letras, números e os caracteres especiais !@#$%&*?_-.");
+      return;
+    }
+
     if (novaSenha !== confirmacao) {
       setFeedback("A confirmação da nova senha não confere.");
       return;
@@ -440,7 +446,7 @@ function PasswordSettings({
         <span className={styles.cardIcon}><Icon name="settings" /></span>
         <div>
           <h2 id="password-title">Alterar senha</h2>
-          <p>Confirme sua senha atual e escolha uma nova senha.</p>
+          <p>Confirme sua senha atual e escolha uma nova senha com letras, números e !@#$%&*?_-.</p>
         </div>
       </div>
       {required && (
@@ -468,7 +474,7 @@ function PasswordSettings({
             autoComplete="new-password"
             minLength={6}
             value={novaSenha}
-            onChange={(event) => setNovaSenha(event.target.value)}
+            onChange={(event) => setNovaSenha(sanitizePassword(event.target.value))}
             required
           />
         </label>
@@ -480,7 +486,7 @@ function PasswordSettings({
             autoComplete="new-password"
             minLength={6}
             value={confirmacao}
-            onChange={(event) => setConfirmacao(event.target.value)}
+            onChange={(event) => setConfirmacao(sanitizePassword(event.target.value))}
             required
           />
         </label>
