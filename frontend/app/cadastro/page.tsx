@@ -12,7 +12,7 @@ export default function RegisterPage() {
   return (
     <>
       <a className="skip-link" href="#register-name">Pular para o cadastro</a>
-      <main className={styles.screen}>
+      <main className={`${styles.screen} ${styles.registerScreen}`}>
         <header className={styles.branding}>
           <Logo className={styles.logo} />
         </header>
@@ -23,9 +23,9 @@ export default function RegisterPage() {
           <p className={styles.storySignature}>NexStock / Conecte-se ao próximo nível</p>
         </aside>
 
-        <section className={styles.formPanel} aria-labelledby="register-title">
+        <section className={`${styles.formPanel} ${styles.registerFormPanel}`} aria-labelledby="register-title">
           <p className={styles.platformLabel}>Acesso à plataforma</p>
-          <div className={styles.card}>
+          <div className={`${styles.card} ${styles.registerCard}`}>
             <RegisterForm />
           </div>
           <footer className={styles.copyright}>NexStock © 2026</footer>

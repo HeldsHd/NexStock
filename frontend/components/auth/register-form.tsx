@@ -78,7 +78,7 @@ export function RegisterForm() {
   }
 
   return (
-    <div className={styles.content}>
+    <div className={`${styles.content} ${styles.registerContent}`}>
       <header className={styles.intro}>
         <p className={styles.eyebrow}>Novo usuário</p>
         <h1 className={styles.title} id="register-title">Criar conta</h1>
@@ -86,7 +86,7 @@ export function RegisterForm() {
       </header>
 
       <form
-        className={styles.form}
+        className={`${styles.form} ${styles.registerForm}`}
         onSubmit={handleSubmit}
         onChange={() => {
           setFeedback("");
@@ -95,7 +95,7 @@ export function RegisterForm() {
         aria-labelledby="register-title"
         aria-busy={loading}
       >
-        <div className={styles.fields}>
+        <div className={`${styles.fields} ${styles.registerFields}`}>
           <Input
             id="register-name"
             name="name"
