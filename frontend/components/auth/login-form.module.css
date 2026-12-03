@@ -3,6 +3,11 @@
   min-width: 0;
 }
 
+.registerContent {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
 .eyebrow {
   margin: 0 0 var(--space-3);
   color: var(--color-login-accent);
@@ -33,9 +38,17 @@
   margin-top: var(--space-8);
 }
 
+.registerForm {
+  margin-top: var(--space-4);
+}
+
 .fields {
   display: grid;
   gap: var(--space-6);
+}
+
+.registerFields {
+  gap: var(--space-3);
 }
 
 .passwordToggle {
@@ -155,6 +168,20 @@
   font-size: var(--text-xs);
   line-height: 1.6;
   text-align: center;
+}
+
+.registerContent .caption {
+  margin-top: var(--space-4);
+}
+
+.registerLink {
+  color: var(--color-login-accent);
+  font-weight: var(--font-semibold);
+}
+
+.registerLink:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 @media (min-width: 640px) {
