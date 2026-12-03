@@ -262,17 +262,17 @@ export function ReplacementDashboard() {
                           </span>
                         </div>
                       </th>
-                      <td className={styles.sku}>{product.sku || "—"}</td>
-                      <td>{product.category || "—"}</td>
-                      <td className={styles.numericCell}>{formatNumber(product.quantity)}</td>
-                      <td className={styles.numericCell}>{formatNumber(product.minimumStock)}</td>
-                      <td className={`${styles.numericCell} ${styles.suggestion}`}>+{suggestedQuantity(product)}</td>
-                      <td>
+                      <td data-label="SKU" className={styles.sku}>{product.sku || "—"}</td>
+                      <td data-label="Categoria">{product.category || "—"}</td>
+                      <td data-label="Estoque atual" className={styles.numericCell}>{formatNumber(product.quantity)}</td>
+                      <td data-label="Estoque mínimo" className={styles.numericCell}>{formatNumber(product.minimumStock)}</td>
+                      <td data-label="Sugestão" className={`${styles.numericCell} ${styles.suggestion}`}>+{suggestedQuantity(product)}</td>
+                      <td data-label="Situação">
                         <span className={`${styles.statusBadge} ${isOutOfStock ? styles.statusOut : styles.statusLow}`}>
                           {isOutOfStock ? "Esgotado" : "Estoque baixo"}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Ações">
                         <button
                           ref={selectedProduct?.id === product.id ? actionTriggerRef : undefined}
                           type="button"

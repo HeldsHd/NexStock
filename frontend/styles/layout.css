@@ -293,22 +293,27 @@
   .header-actions {
     gap: 0;
   }
-
 }
 
 @media (max-width: 639px) {
   .header-profile-trigger {
-    gap: var(--space-1);
-    max-width: 10rem;
-    padding-right: var(--space-2);
+    justify-content: center;
+    width: 2.75rem;
+    max-width: 2.75rem;
+    padding: 3px;
   }
 
   .header-profile-name {
-    max-width: 5rem;
+    display: none;
   }
 
   .header-profile-chevron {
     display: none;
+  }
+
+  .navigation-link {
+    gap: var(--space-1);
+    font-size: 0.6875rem;
   }
 }
 
@@ -436,6 +441,54 @@
 
   .toast {
     bottom: var(--space-6);
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767px) {
+  .app-shell {
+    grid-template-rows: var(--header-height) 4.25rem 1fr;
+  }
+
+  .app-navigation {
+    padding-inline: var(--space-3);
+  }
+
+  .navigation-link {
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 3.25rem;
+    padding: var(--space-1);
+    font-size: 0.6875rem;
+    line-height: 1.25;
+  }
+
+  .app-main {
+    padding: var(--space-8) var(--space-5) var(--space-12);
+  }
+}
+
+@media (max-width: 380px) {
+  .app-header {
+    padding-inline: var(--space-3);
+  }
+
+  .app-header .brand {
+    font-size: var(--text-xl);
+  }
+
+  .app-header .brand-mark {
+    width: 32px;
+    height: 29px;
+  }
+
+  .app-main {
+    padding-right: var(--space-3);
+    padding-left: var(--space-3);
+  }
+
+  .app-navigation {
+    padding-right: var(--space-2);
+    padding-left: var(--space-2);
   }
 }
 

@@ -397,6 +397,83 @@
   }
 }
 
+@media (max-width: 1199px) {
+  .tableContainer {
+    overflow: visible;
+    border: 0;
+  }
+
+  .tableScroll {
+    overflow: visible;
+  }
+
+  .table {
+    display: block;
+    min-width: 0;
+  }
+
+  .table thead {
+    display: none;
+  }
+
+  .table tbody {
+    display: grid;
+    gap: var(--space-3);
+  }
+
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  .table tbody th {
+    grid-column: 1 / -1;
+    padding: var(--space-4);
+    border-bottom: 1px solid var(--color-border);
+    text-align: left;
+  }
+
+  .table tbody th,
+  .table tbody td {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  .table tbody td::before {
+    color: var(--color-text-muted);
+    font-size: var(--text-xs);
+    content: attr(data-label);
+  }
+
+  .table .numericCell {
+    white-space: normal;
+    text-align: left;
+  }
+
+  .table .statusBadge {
+    justify-self: start;
+    width: fit-content;
+    max-width: 100%;
+  }
+
+  .table tbody td:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .entryButton {
+    width: 100%;
+  }
+}
+
 @media (max-width: 420px) {
   .listHeading {
     flex-direction: column;
@@ -404,5 +481,19 @@
 
   .listHeading p {
     text-align: left;
+  }
+}
+
+@media (max-width: 639px) {
+  .replacement {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .productDescription {
+    white-space: normal;
+  }
+
+  .productName {
+    overflow-wrap: anywhere;
   }
 }
