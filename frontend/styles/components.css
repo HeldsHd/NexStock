@@ -603,6 +603,12 @@
     gap: var(--space-4);
   }
 
+  @media (max-width: 420px) {
+    .form-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .form-error {
     margin: 0 0 var(--space-4);
     color: var(--color-warning);
