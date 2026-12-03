@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import Input from "@/components/input";
 import { Button } from "@/components/ui/button";
 import { resetPasswordForTest } from "@/lib/account";
+import { isValidPassword, sanitizePassword } from "@/lib/password";
 
 import styles from "./login-form.module.css";
 
@@ -23,8 +24,16 @@ export function ResetPasswordForm() {
     event.preventDefault();
     if (loading) return;
 
+    if (novaSenha.length < 6) {
+      setFeedback("A nova senha deve ter pelo menos 6 caracteres.");
+      return;
+    }
     if (novaSenha !== confirmacao) {
       setFeedback("A confirmação da nova senha não confere.");
+      return;
+    }
+    if (!isValidPassword(novaSenha)) {
+      setFeedback("Use apenas letras, números e os caracteres especiais !@#$%&*?_-.");
       return;
     }
 
@@ -48,7 +57,7 @@ export function ResetPasswordForm() {
         <p className={styles.eyebrow}>Recuperação de acesso</p>
         <h1 className={styles.title} id="password-title">Redefinir senha</h1>
         <p className={styles.description}>
-          Escolha uma nova senha com pelo menos 6 caracteres.
+          Escolha uma nova senha com pelo menos 6 caracteres. Use letras, números e !@#$%&*?_-
         </p>
       </header>
 
@@ -79,7 +88,7 @@ export function ResetPasswordForm() {
               autoComplete="new-password"
               minLength={6}
               value={novaSenha}
-              onChange={(event) => setNovaSenha(event.target.value)}
+              onChange={(event) => setNovaSenha(sanitizePassword(event.target.value))}
               required
             />
             <Input
@@ -90,7 +99,7 @@ export function ResetPasswordForm() {
               autoComplete="new-password"
               minLength={6}
               value={confirmacao}
-              onChange={(event) => setConfirmacao(event.target.value)}
+              onChange={(event) => setConfirmacao(sanitizePassword(event.target.value))}
               required
             />
           </div>

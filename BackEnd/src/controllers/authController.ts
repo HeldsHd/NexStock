@@ -5,6 +5,8 @@ import type { PoolClient } from "pg";
 import { db } from "../db.js";
 import { parseImageDataUrl } from "../utils/image.js";
 
+const passwordPattern = /^[A-Za-z0-9!@#$%&*?_-]+$/;
+
 const accountProfileQuery = `
   SELECT usuario.id, usuario.nome, usuario.email,
          usuario.senha_redefinicao_obrigatoria AS "senhaRedefinicaoObrigatoria",
@@ -31,10 +33,11 @@ const authController = {
         nome.trim().length > 120 ||
         !email.trim() ||
         email.trim().length > 160 ||
-        senha.length < 6
+        senha.length < 6 ||
+        !passwordPattern.test(senha)
       ) {
         res.status(400).json({
-          erro: "Informe nome, e-mail válido e uma senha com pelo menos 6 caracteres.",
+          erro: "Informe nome, e-mail válido e uma senha com pelo menos 6 caracteres, usando apenas letras, números e !@#$%&*?_-.",
         });
         return;
       }
@@ -114,10 +117,11 @@ const authController = {
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
       typeof novaSenha !== "string" ||
-      novaSenha.length < 6
+      novaSenha.length < 6 ||
+      !passwordPattern.test(novaSenha)
     ) {
       res.status(400).json({
-        erro: "Informe um e-mail válido e uma nova senha com pelo menos 6 caracteres.",
+        erro: "Informe um e-mail válido e uma nova senha com pelo menos 6 caracteres, usando apenas letras, números e !@#$%&*?_-.",
       });
       return;
     }
@@ -403,10 +407,11 @@ const authController = {
       typeof senhaAtual !== "string" ||
       typeof novaSenha !== "string" ||
       !senhaAtual ||
-      novaSenha.length < 6
+      novaSenha.length < 6 ||
+      !passwordPattern.test(novaSenha)
     ) {
       res.status(400).json({
-        erro: "Informe a senha atual e uma nova senha com pelo menos 6 caracteres.",
+        erro: "Informe a senha atual e uma nova senha com pelo menos 6 caracteres, usando apenas letras, números e !@#$%&*?_-.",
       });
       return;
     }
